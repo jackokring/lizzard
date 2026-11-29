@@ -29,6 +29,6 @@ fn main() {
 	app.static_mime_types['.less'] = 'text/css'
 	app.handle_static('assets', false)!
 	// serve PWA
-	app.serve_static('/worker.js', 'pwa/worker.js')!
+	app.handle_static('pwa', false)!
 	veb.run[App, Context](mut app, 8080)
 }
