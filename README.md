@@ -77,6 +77,9 @@ creating an OpenAPI specification file. Maybe with authentication
 - [ ] `favorite.ico`, `robots.txt`, `sitemap.xml` (maybe using sitemap indexes)
 - [ ] `https://github.com/commandprompt/plx` for maybe some `postgres` languages
 added in between `$$ ... $$` delimiters
+- [ ] `python` and `click` for tooling
+- [ ] `jquey`, `underscore` and `backbone` just in case needed
+- [ ] `lit` for some frontend options
 
 ## All Done List
 
