@@ -80,6 +80,7 @@ added in between `$$ ... $$` delimiters
 - [ ] `python` and `click` for tooling
 - [ ] `jquey`, `underscore` and `backbone` just in case needed
 - [ ] `lit` for some frontend options
+- [ ] `bun` tooling too for `typescript`
 
 ## All Done List
 
