@@ -11,5 +11,12 @@
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "dependencies": {
+    "@types/backbone": "^1.4.23",
+    "@types/jquery": "^4.0.1",
+    "@types/marked": "^5.0.2",
+    "@types/underscore": "^1.13.0",
+    "ts-lit-plugin": "^2.0.2"
   }
 }
