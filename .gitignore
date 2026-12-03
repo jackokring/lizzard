@@ -1,26 +1,2 @@
-# Binaries for programs and plugins
-main
-lizzard
-*.exe
-*.exe~
-*.so
-*.dylib
-*.dll
-
-# Ignore binary output folders
-bin/
-
-# Ignore common editor/system specific metadata
-.DS_Store
-.idea/
-.vscode/
-*.iml
-
-# ENV
-.env
-
-# Local databases
-*.db
-
-# Ignore installed modules through `v install --local`:
-modules/
+# Created by venv; see https://docs.python.org/3/library/venv.html
+*
