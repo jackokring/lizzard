@@ -63,3 +63,13 @@ alias h := help
 help:
     @echo "Command help for just"
     just -l
+
+# bun run --bun -i [...] # dependancies install
+run *args:
+    @echo "Calling bun to run with dependancies install"
+    bun run --bun -i {{ args }}
+
+# bun [...]
+bun *args:
+    @echo "Calling general bun (bun direct)"
+    bun {{ args }}
