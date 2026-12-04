@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
-    "just": "bun just-install # to install the platform just binary"
+    "just": "bun just-install && rm ./node_modules/.bin/just # to install just and unhack"
   },
   "devDependencies": {
     "@types/bun": "latest"
