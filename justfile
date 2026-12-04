@@ -1,6 +1,64 @@
 # Default no recipe to display help
 default: help
 
+# Avoids evaluating unused variables when that can be detemined
+set lazy
+# Load .env
+set dotenv-load
+# Use an npm binary as an option
+export PATH := "./node_modules/.bin:" + env('PATH')
+
+# CLI shortcut for help
+alias h := help
+
+## Arguments
+# Argument names can follow the recipe name and be "" quoted on the CLI
+# to supply as one argument (as is usual).
+# The last argument may be varadic by + (1 or more) or * (zero or more).
+# The {{name}} form is used for argument expansion and '{{name}}' can be
+# used to prevent CLI "" from being split by just.
+# A '\'' sequence is then within the CLI "" to get a ' character.
+
+## Dependants
+# Dependants are placed after the : in a way similar to make.
+# They are only invoked once for a unique set of parameter values.
+# Mulltiple recipies can follow just on the CLI and dependancies work
+# Recusive calling of just can run mid recipe but may call its own set
+# of recalculated dependancies.
+# [parallel] on the line above a recipe makes dependancies run parallel.
+
+## General
+# [group('name')] can be used a number of times a a recipe decorator
+# to improve the just --list of recipies with a group organization.
+# A name starting with _ or decorated [private] is never listed.
+# [android], [dragonfly], [freebsd], [linux], [macos], [netbsd], [openbsd],
+# [unix], and [windows] are also conditional decorators.
+# Literal {{ can be done by {{'I {{LOVE}} curly braces!'}}, with the
+# '' being within an interpolation {{ ... }} evaluation.
+# `` backtick evaluation, / cat directory and + string cat work in
+# evaluations.
+# f'' format strings with {{ ... }}, and x'' shell expanded with $ENV
+# variables are allowed.
+
+## Coding
+# if ... { ... } else { ... }
+# returns a short circuited evaluation based on a condition.
+# ==, != and =~ (regex match) are available.
+# There are many built in functions name(param).
+# Sigils @ (no print command), - (continue no error).
+# Sigil before recipe makes it apply all lines with @ (print command inverted).
+# #! shebang on commands for any language recipe.
+# @shebangedrecipe: prints the recipe before running it.
+# A shebang is run all at once and not line by line in a new shell.
+# Note pwd is set to the dir with the justfile.
+# [env("VAR", "VALUE")] decorates an environment export for a recipe.
+# Modules by "mod <name>" to import and "<name>.just" as filename.
+# [confirm("Are you sure?")] for recipe confirmations.
+# [timestamp] is an information print decorator.
+
+## It's not everything but most of the essentials
+# Place further notes here.
+
 # The just help for the project including a recipe list
 help:
     @echo "Command help for just"
