@@ -85,6 +85,7 @@ bun *args:
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
+# Git add commit push with date if no message arg
 [positional-arguments]
 gacp *args:
     #!/usr/bin/env bash
