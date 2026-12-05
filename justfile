@@ -55,6 +55,7 @@ alias h := help
 # Modules by "mod <name>" to import and "<name>.just" as filename.
 # [confirm("Are you sure?")] for recipe confirmations.
 # [timestamp] is an information print decorator.
+# [positional-arguments] passes $0, $1, $2, ... .
 
 ## It's not everything but most of the essentials
 # Place further notes here.
@@ -83,3 +84,12 @@ bun *args:
 # Remove git repo files which are ignored
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
+
+[positional-arguments]
+gacp *args:
+    #!/usr/bin/env bash
+    date=$(date +"%A %Y-%m-%d %H:%M:%S")
+    message="${1:-$date}"
+    git add .
+    git commit -m "$message"
+    git push
