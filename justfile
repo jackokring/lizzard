@@ -85,7 +85,7 @@ bun *args:
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
-# Git add commit push with date if no message arg
+# Git add commit push with date if no ["message arg"]
 [positional-arguments]
 gacp *args:
     #!/usr/bin/env bash
@@ -95,9 +95,11 @@ gacp *args:
     git commit -m "$message"
     git push
 
-# Python venv management
+# Python management
 pipx-uv:
-    which pipx || sudo apt install pipx
+    which pipx || sudo apt install pipx || pipx ensurepath
     pipx install uv
 
-# Python
+# uv [...]
+uv *args:
+    uv {{ args }}
