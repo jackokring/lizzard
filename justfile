@@ -75,9 +75,9 @@ build: check vlang
     bun build assets/*.ts --outdir assets
     v main.v
 
-# bun run --bun --install=fallback [...]
+# bun run --bun --install=fallback --watch [...]
 run *args: build
-    bun run --bun --install=fallback {{ args }}
+    bun run --bun --install=fallback --watch {{ args }}
 
 # bun install [...]
 bun *args:
@@ -108,6 +108,7 @@ uv *args: uv-pipx
     uv run {{ args }}
 
 # Install V language compiler
+[linux]
 vlang:
     #!/usr/bin/env bash
     arch=$(uname -m)
@@ -153,3 +154,9 @@ sync: bun v
 # Install all tooling
 tooling: uv-pipx vlang sync
     @echo "No errors? Good."
+
+# Upgrade all tooling
+upgrade: tooling
+    bun upgrade
+    v up
+    uv self update
