@@ -70,10 +70,10 @@ help:
 check:
     which bun && bun check
 
-# bun build <dir>/*.ts --outdir <dir>
-build: check
+# bun build ... && v ...
+build: check vlang
     bun build assets/*.ts --outdir assets
-    which v && v main.v
+    v main.v
 
 # bun run --bun --install=fallback [...]
 run *args: build
@@ -137,7 +137,7 @@ vlang:
     download `latest` $arch
 
 # Run main V binary
-main *args:
+main *args: build
     ./main {{ args }}
 
 # v install [...]
