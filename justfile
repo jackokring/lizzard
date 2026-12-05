@@ -79,3 +79,7 @@ run *args: build
 # bun [...]
 bun *args:
     bun {{ args }}
+
+# Remove git repo files which are ignored
+unpublish:
+    git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
