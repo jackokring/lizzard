@@ -1,0 +1,1240 @@
+module os
+
+import strings
+import encoding.utf8.validate
+
+#flag windows -l advapi32
+#include <process.h>
+#include <winerror.h>
+
+// path_separator is the platform specific separator string, used between the folders, and filenames in a path. It is '/' on POSIX, and '\\' on Windows.
+pub const path_separator = '\\'
+
+// path_delimiter is the platform specific delimiter string, used between the paths in environment variables like PATH. It is ':' on POSIX, and ';' on Windows.
+pub const path_delimiter = ';'
+
+// path_devnull is a platform-specific file path of the null device.
+// It is '/dev/null' on POSIX, and r'\\.\nul' on Windows.
+pub const path_devnull = r'\\.\nul'
+
+// See https://docs.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createsymboliclinkw
+fn C.CreateSymbolicLinkW(&u16, &u16, u32) i32
+
+// See https://docs.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw
+fn C.CreateHardLinkW(&u16, &u16, &C.SECURITY_ATTRIBUTES) i32
+
+// See https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getshortpathnamew
+fn C.GetShortPathNameW(&u16, &u16, u32) u32
+
+fn C.AddVectoredExceptionHandler(u32, voidptr) voidptr
+
+fn C._getpid() i32
+
+// executable_suffixes are the extensions tried for a command name without one,
+// in the order of the default `PATHEXT` (`.COM;.EXE;.BAT;.CMD`), which is what
+// cmd.exe uses when two programs differ only by extension.
+const executable_suffixes = ['.com', '.exe', '.bat', '.cmd', '']
+
+// Windows CRT file type and permission bits, also exposed for parity with Unix.
+const s_ifmt = 0xF000 // type of file
+const s_ifsock = 0xC000 // socket
+const s_ifdir = 0x4000 // directory
+const s_ifreg = 0x8000 // regular file
+const s_ifblk = 0x6000 // block device
+const s_ifchr = 0x2000 // character device
+const s_ififo = 0x1000 // FIFO
+const s_iflnk = 0xa000 // link
+const s_isuid = 0o4000 // SUID
+const s_isgid = 0o2000 // SGID
+const s_isvtx = 0o1000 // Sticky
+const s_irusr = 0o0400 // Read by owner
+const s_iwusr = 0o0200 // Write by owner
+const s_ixusr = 0o0100 // Execute by owner
+const s_irgrp = 0o0040 // Read by group
+const s_iwgrp = 0o0020 // Write by group
+const s_ixgrp = 0o0010 // Execute by group
+const s_iroth = 0o0004 // Read by others
+const s_iwoth = 0o0002 // Write by others
+const s_ixoth = 0o0001
+
+// Ref - https://docs.microsoft.com/en-us/windows/desktop/winprog/windows-data-types
+// A handle to an object.
+pub type HANDLE = voidptr
+pub type HMODULE = voidptr
+
+// win: FILETIME
+// https://docs.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime
+struct Filetime {
+	dw_low_date_time  u32
+	dw_high_date_time u32
+}
+
+// win: WIN32_FIND_DATA
+// https://docs.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-win32_find_dataw
+struct Win32finddata {
+mut:
+	dw_file_attributes    u32
+	ft_creation_time      Filetime
+	ft_last_access_time   Filetime
+	ft_last_write_time    Filetime
+	n_file_size_high      u32
+	n_file_size_low       u32
+	dw_reserved0          u32
+	dw_reserved1          u32
+	c_file_name           [260]u16 // max_path_len = 260
+	c_alternate_file_name [14]u16  // 14
+	dw_file_type          u32
+	dw_creator_type       u32
+	w_finder_flags        u16
+}
+
+struct ProcessInformation {
+mut:
+	h_process     voidptr
+	h_thread      voidptr
+	dw_process_id u32
+	dw_thread_id  u32
+}
+
+struct StartupInfo {
+mut:
+	cb                 u32
+	lp_reserved        &u16 = unsafe { nil }
+	lp_desktop         &u16 = unsafe { nil }
+	lp_title           &u16 = unsafe { nil }
+	dw_x               u32
+	dw_y               u32
+	dw_x_size          u32
+	dw_y_size          u32
+	dw_x_count_chars   u32
+	dw_y_count_chars   u32
+	dw_fill_attributes u32
+	dw_flags           u32
+	w_show_window      u16
+	cb_reserved2       u16
+	lp_reserved2       &u8 = unsafe { nil }
+	h_std_input        voidptr
+	h_std_output       voidptr
+	h_std_error        voidptr
+}
+
+struct SecurityAttributes {
+mut:
+	n_length               u32
+	lp_security_descriptor voidptr
+	b_inherit_handle       bool
+}
+
+@[inline]
+fn wide_ptr_to_string(wstr &u16) string {
+	return unsafe { string_from_wide(wstr) }
+}
+
+fn looks_like_utf16le_captured_output(raw string) bool {
+	if raw.len < 2 {
+		return false
+	}
+	// Allow odd-length buffers: Windows text-mode translation can insert
+	// extra bytes (e.g. \r before \n), producing odd-length UTF-16LE output.
+	// In that case, just ignore the trailing byte during detection.
+	if raw[0] == 0xff && raw[1] == 0xfe {
+		return true
+	}
+	sample_len := if raw.len > 128 { 128 } else { raw.len }
+	mut checked_pairs := 0
+	mut zero_high_bytes := 0
+	for i := 1; i < sample_len; i += 2 {
+		checked_pairs++
+		if raw[i] == 0 {
+			zero_high_bytes++
+		}
+	}
+	return checked_pairs > 0 && zero_high_bytes * 4 >= checked_pairs * 3
+}
+
+fn looks_like_utf16be_captured_output(raw string) bool {
+	if raw.len < 2 || raw.len % 2 != 0 {
+		return false
+	}
+	if raw[0] == 0xfe && raw[1] == 0xff {
+		return true
+	}
+	sample_len := if raw.len > 128 { 128 } else { raw.len }
+	mut checked_pairs := 0
+	mut zero_low_bytes := 0
+	for i := 0; i < sample_len; i += 2 {
+		checked_pairs++
+		if raw[i] == 0 {
+			zero_low_bytes++
+		}
+	}
+	return checked_pairs > 0 && zero_low_bytes * 4 >= checked_pairs * 3
+}
+
+@[manualfree]
+fn utf16_captured_output_to_string(raw string, little_endian bool) string {
+	mut start := 0
+	if little_endian && raw[0] == 0xff && raw[1] == 0xfe {
+		start = 2
+	} else if !little_endian && raw[0] == 0xfe && raw[1] == 0xff {
+		start = 2
+	}
+	pairs := (raw.len - start) / 2
+	mut wide := []u16{len: pairs + 1, init: u16(0)}
+	for idx := 0; idx < pairs; idx++ {
+		offset := start + idx * 2
+		b0 := u16(raw[offset])
+		b1 := u16(raw[offset + 1])
+		wide[idx] = if little_endian { b0 | (b1 << 8) } else { (b0 << 8) | b1 }
+	}
+	res := unsafe { string_from_wide2(wide.data, pairs) }
+	unsafe { wide.free() }
+	return res
+}
+
+@[manualfree]
+fn decode_windows_captured_output(raw string) string {
+	if raw.len == 0 {
+		return ''
+	}
+	if looks_like_utf16le_captured_output(raw) {
+		return utf16_captured_output_to_string(raw, true)
+	}
+	if looks_like_utf16be_captured_output(raw) {
+		return utf16_captured_output_to_string(raw, false)
+	}
+	if validate.utf8_string(raw) {
+		// Check for embedded null bytes, which suggest this is actually UTF-16
+		// that wasn't detected (e.g. due to text-mode \r\n translation corrupting
+		// the byte alignment). Strip null bytes as a recovery heuristic.
+		mut has_null := false
+		for i in 0 .. raw.len {
+			if raw[i] == 0 {
+				has_null = true
+				break
+			}
+		}
+		if !has_null {
+			return raw
+		}
+		mut nulls := 0
+		for i in 0 .. raw.len {
+			if raw[i] == 0 {
+				nulls++
+			}
+		}
+		if nulls * 4 < raw.len {
+			return raw
+		}
+		// Contains many null bytes - likely corrupted UTF-16LE.
+		// Strip null bytes and normalize \r\n to \n (text-mode artifacts).
+		mut cleaned := strings.new_builder(raw.len)
+		for i in 0 .. raw.len {
+			if raw[i] == 0 {
+				continue
+			}
+			if raw[i] == 0x0D && i + 1 < raw.len && raw[i + 1] == 0x0A {
+				continue
+			}
+			cleaned.write_u8(raw[i])
+		}
+		return cleaned.str()
+	}
+	mut wide := raw.to_wide(from_ansi: true)
+	if isnil(wide) {
+		return raw
+	}
+	res := unsafe { string_from_wide(wide) }
+	unsafe { free(wide) }
+	return res
+}
+
+fn C.SetFileTime(voidptr, voidptr, voidptr, voidptr) i32
+
+fn native_glob_pattern(pattern string, mut matches []string) ! {
+	$if debug {
+		// FindFirstFile() and FindNextFile() both have a globbing function.
+		// Unfortunately this is not as pronounced as under Unix, but should provide some functionality
+		eprintln('os.glob() does not have all the features on Windows as it has on Unix operating systems')
+	}
+	normalized_pattern := pattern.replace('\\', '/')
+	mut match_base := dir(normalized_pattern).replace('\\', '/')
+	if match_base == '.' {
+		match_base = ''
+	} else if match_base != '/' && !match_base.ends_with('/') {
+		match_base += '/'
+	}
+	mut find_file_data := Win32finddata{}
+	wpattern := pattern.replace('/', '\\').to_wide()
+	h_find_files := C.FindFirstFile(wpattern, voidptr(&find_file_data))
+
+	defer {
+		C.FindClose(h_find_files)
+	}
+
+	if h_find_files == invalid_handle_value {
+		// GetLastError has to be read before anything else, including building
+		// this message. Concatenating allocates, and an allocation is enough to
+		// reset the thread's last-error value, so the code reported could be 0 --
+		// "The operation completed successfully" for a call that just failed.
+		// windows_execute_command_line below already reads it into error_num first.
+		error_num := int(C.GetLastError())
+		return error('os.glob(): Could not get a file handle: ' + get_error_msg(error_num))
+	}
+
+	// save first finding
+	fname := wide_ptr_to_string(&find_file_data.c_file_name[0])
+	if fname !in ['.', '..'] {
+		mut fp := fname.replace('\\', '/')
+		if match_base != '' {
+			fp = '${match_base}${fp}'
+		}
+		if find_file_data.dw_file_attributes & u32(C.FILE_ATTRIBUTE_DIRECTORY) > 0 {
+			fp += '/'
+		}
+		matches << fp
+	}
+
+	// check and save next findings
+	for i := 0; C.FindNextFile(h_find_files, voidptr(&find_file_data)) > 0; i++ {
+		filename := wide_ptr_to_string(&find_file_data.c_file_name[0])
+		if filename in ['.', '..'] {
+			continue
+		}
+		mut fpath := filename.replace('\\', '/')
+		if match_base != '' {
+			fpath = '${match_base}${fpath}'
+		}
+		if find_file_data.dw_file_attributes & u32(C.FILE_ATTRIBUTE_DIRECTORY) > 0 {
+			fpath += '/'
+		}
+		matches << fpath
+	}
+}
+
+// short_path returns the Windows DOS 8.3 short path when it is available.
+// If the path does not exist, or if short names are unavailable, it returns the original path.
+pub fn short_path(path string) string {
+	if path == '' {
+		return ''
+	}
+	normalized := path.replace('/', '\\')
+	mut short_buf := [max_path_buffer_size]u16{}
+	mut wpath := normalized.to_wide()
+	defer {
+		unsafe { free(voidptr(wpath)) }
+	}
+	short_len := C.GetShortPathNameW(wpath, &short_buf[0], max_path_buffer_size)
+	if short_len > 0 && short_len < u32(max_path_buffer_size) {
+		return unsafe { string_from_wide2(&short_buf[0], int(short_len)) }
+	}
+	parent := dir(normalized)
+	if parent == '' || parent == '.' || parent == normalized || !is_dir(parent) {
+		return path
+	}
+	short_parent := short_path(parent)
+	if short_parent == parent {
+		return path
+	}
+	return join_path_single(short_parent, file_name(normalized))
+}
+
+// utime changes the access and modification times of the file or directory at path.
+// Times are Unix timestamps in seconds. Failures preserve the Win32 error code.
+pub fn utime(path string, actime i64, modtime i64) ! {
+	access_time := windows_filetime_from_unix_seconds(actime)!
+	write_time := windows_filetime_from_unix_seconds(modtime)!
+	wide_path := path.to_wide()
+	defer {
+		// to_wide allocates the UTF-16 buffer used by CreateFileW.
+		unsafe { free(wide_path) }
+	}
+	share_mode := C.FILE_SHARE_READ | C.FILE_SHARE_WRITE | C.FILE_SHARE_DELETE
+	handle := C.CreateFileW(wide_path, C.FILE_WRITE_ATTRIBUTES, share_mode, 0,
+		C.OPEN_EXISTING, C.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	if handle == voidptr(-1) {
+		code := int(C.GetLastError())
+		return error_with_code(get_error_msg(code), code)
+	}
+	defer {
+		C.CloseHandle(handle)
+	}
+	if C.SetFileTime(handle, 0, voidptr(&access_time), voidptr(&write_time)) == 0 {
+		code := int(C.GetLastError())
+		return error_with_code(get_error_msg(code), code)
+	}
+}
+
+fn windows_filetime_from_unix_seconds(seconds i64) !Filetime {
+	// Windows absolute system times use positive signed 64-bit tick counts.
+	max_seconds := i64(u64(0x7fff_ffff_ffff_ffff) / windows_filetime_ticks_per_second) -
+		windows_filetime_unix_epoch_seconds
+	// A zero FILETIME means "leave unchanged" to SetFileTime, not the 1601 epoch.
+	if seconds <= -windows_filetime_unix_epoch_seconds || seconds > max_seconds {
+		code := int(C.ERROR_INVALID_PARAMETER)
+		return error_with_code(get_error_msg(code), code)
+	}
+	ticks := u64(seconds + windows_filetime_unix_epoch_seconds) * windows_filetime_ticks_per_second
+	return Filetime{
+		dw_low_date_time:  u32(ticks)
+		dw_high_date_time: u32(ticks >> 32)
+	}
+}
+
+// ls returns the names of the files and directories in path.
+// The entries come in the order the operating system reports them, which os.ls does not sort.
+// That order differs between platforms and filesystems, so call `.sort()` on the result when
+// a stable order is needed.
+pub fn ls(path string) ![]string {
+	if path == '' {
+		return error('ls() expects a folder, not an empty string')
+	}
+	mut find_file_data := Win32finddata{}
+	mut dir_files := []string{}
+	// We can also check if the handle is valid. but using is_dir instead
+	// h_find_dir := C.FindFirstFile(path.str, &find_file_data)
+	// if (invalid_handle_value == h_find_dir) {
+	// return dir_files
+	// }
+	// C.FindClose(h_find_dir)
+	if !is_dir(path) {
+		// match POSIX, where opendir() on an existing file fails with ENOTDIR
+		code := if exists(path) { error_code_notdir } else { error_code_noent }
+		return error_with_code('ls() couldnt open dir "${path}": directory does not exist',
+			code)
+	}
+	// we need to add files to path eg. c:\windows\*.dll or :\windows\*
+	path_files := '${path}\\*'
+	// NOTE:TODO: once we have a way to convert utf16 wide character to utf8
+	// we should use FindFirstFileW and FindNextFileW
+	h_find_files := C.FindFirstFile(path_files.to_wide(), voidptr(&find_file_data))
+	// Handle cases where files cannot be opened. for example:"System Volume Information"
+	if h_find_files == invalid_handle_value {
+		error_num := int(C.GetLastError())
+		return error_with_code('ls(): Could not get a file handle: ' + get_error_msg(error_num),
+			error_num)
+	}
+	first_filename := wide_ptr_to_string(&find_file_data.c_file_name[0])
+	if first_filename != '.' && first_filename != '..' {
+		dir_files << first_filename
+	}
+	for C.FindNextFile(h_find_files, voidptr(&find_file_data)) > 0 {
+		filename := wide_ptr_to_string(&find_file_data.c_file_name[0])
+		if filename != '.' && filename != '..' {
+			dir_files << filename.clone()
+		}
+	}
+	C.FindClose(h_find_files)
+	return dir_files
+}
+
+// The pinned TCC import library does not export GetFileInformationByHandleEx.
+// Use the real SDK calling convention when invoking the resolved address.
+#define v_os_walk_file_info(address, handle, info_class, buffer, size) (((BOOL (WINAPI *)(HANDLE, int, LPVOID, DWORD))(address))((handle), (info_class), (buffer), (size)))
+
+fn C.v_os_walk_file_info(address voidptr, handle voidptr, info_class int, buffer voidptr, size u32) i32
+
+fn walk_file_info_address() voidptr {
+	kernel32 := C.GetModuleHandleA(c'kernel32.dll')
+	if kernel32 == 0 {
+		return unsafe { nil }
+	}
+	return C.GetProcAddress(kernel32, c'GetFileInformationByHandleEx')
+}
+
+// FILE_LIST_DIRECTORY: the right to list a directory.
+const walk_access_list = u32(1)
+// FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE: nobody is kept from using, renaming
+// or removing the directory while it is open here.
+const walk_share_all = u32(7)
+// FILE_FLAG_BACKUP_SEMANTICS is what opens a directory. FILE_FLAG_OPEN_REPARSE_POINT opens a
+// link itself, where it would otherwise open what the link leads to.
+const walk_open_flags = u32(0x02000000 | 0x00200000)
+// FileIdBothDirectoryRestartInfo starts a listing, FileIdBothDirectoryInfo continues it.
+const walk_info_first = 11
+const walk_info_next = 10
+// FileAttributeTagInfo asks an open handle for its attributes alone.
+const walk_info_attribute_tag = 9
+// INVALID_FILE_ATTRIBUTES: what a look that failed gives in place of attributes.
+const walk_attributes_unknown = u32(0xFFFFFFFF)
+// Where FILE_ID_BOTH_DIR_INFO, one entry of such a listing, keeps what a walk reads.
+const walk_entry_attributes = 56
+const walk_entry_name_bytes = 60
+const walk_entry_name = 104
+
+// WalkPending is a path that walk or walk_with_context still has to visit.
+struct WalkPending {
+	path string
+	// listed_as_dir is what the listing of its folder said: a directory that is not a link.
+	// It can be out of date by the time the path is visited, see walk_list.
+	listed_as_dir bool
+}
+
+// WalkKind is what walk_list found a pending path to be.
+enum WalkKind {
+	// other is anything that a walk does not enter and that was not found to be a link: a
+	// file, a path that is gone, one that could not be looked at, and one that was not listed
+	// as a directory, which is not looked at again and may be a link.
+	other
+	// link is a link that the system reports as a directory: a junction or a link to a
+	// directory. A walk reports it and never enters it.
+	link
+	// entered is a directory that is not a link. Its entries were added, unless it may not
+	// be listed.
+	entered
+}
+
+// walk_root returns the starting entry for a walk of `path`: the path with `/` written as `\`
+// and without the separators at its end. Nothing is left of the empty path and of one that is
+// only separators, and walk_list does not open what is left then.
+// It does not look at what the path names: walk_list finds that out, as it does for an entry.
+fn walk_root(path string) WalkPending {
+	return WalkPending{
+		path:          path.replace('/', '\\').trim_right(path_separator)
+		listed_as_dir: true
+	}
+}
+
+// walk_list appends the entries of the directory `pending` to `remaining`, in reverse listing
+// order, so that popping them visits them in the order that `ls` reports. It returns what
+// `pending` is: `.entered` for a directory that is not a link, also when it may not be listed
+// and nothing was added for it, `.link` for a link to a directory, and `.other` for the rest.
+// The directory is opened once, without following a link. What was opened is then asked what
+// it is, and it is listed through that same handle. So what is listed is always what was
+// looked at, also when the callback or another process replaces the directory by a link in
+// between, and whatever way Windows reads the name.
+// The path is opened with a separator at its end, which is how Windows reads it in the paths
+// of the entries that the walk reports: `C:` is then the root of the drive and not its current
+// directory, and a space at the end of the name stays a part of it.
+// The listing says what kind each entry is, so a file needs no lookup of its own, which is
+// where a walk used to spend most of its time. That is also why an entry that was not listed
+// as a directory is not opened here.
+fn walk_list(pending WalkPending, mut remaining []WalkPending) WalkKind {
+	return walk_list_with(pending, mut remaining, 0, walk_info_first)
+}
+
+// walk_attributes returns the file attributes of what `handle` has open, which was opened under
+// the path `wpath`, or walk_attributes_unknown. A file system or a server may not answer every
+// way of asking, so up to three are tried, and a way that fails is never read as an answer:
+// way 0 asks through the handle, way 1 asks through it for the attributes alone, and way 2
+// looks the path up by name, as walk_list_with does for a path that it could not open.
+// The ways before `first_way` are left out. A walk passes 0; the tests pass more, to get what
+// a file system gives that does not answer the earlier ways.
+fn walk_attributes(handle voidptr, wpath &u16, first_way int) u32 {
+	if first_way <= 0 {
+		mut info := WindowsFileInformation{}
+		if C.GetFileInformationByHandle(handle, voidptr(&info)) != 0 {
+			return info.file_attributes
+		}
+	}
+	if first_way <= 1 {
+		// FILE_ATTRIBUTE_TAG_INFO: the attributes, then the tag of a link.
+		tag_info := [2]u32{}
+		address := walk_file_info_address()
+		if address != unsafe { nil } && C.v_os_walk_file_info(address, handle, walk_info_attribute_tag, voidptr(&tag_info[0]),
+			u32(sizeof(tag_info))) != 0 {
+			return tag_info[0]
+		}
+	}
+	if first_way <= 2 {
+		return C.GetFileAttributesW(wpath)
+	}
+	return walk_attributes_unknown
+}
+
+// walk_list_handle appends the entries of the directory that `handle` has open, whose path is
+// `path`, to `remaining`, in listing order and without `.` and `..`. It returns false when the
+// first call of the listing fails, whatever the reason: nothing was added then, and the caller
+// lists the directory another way. A call that fails after the first one ends the listing with
+// what was added: that is how the end of a directory is reported, and the listing by name ends
+// on any failure as well.
+// A walk passes walk_info_first as `first_class`; the tests pass a class that does not exist,
+// to get what a file system gives that does not offer this listing.
+fn walk_list_handle(handle voidptr, path string, first_class int, mut remaining []WalkPending) bool {
+	// 32 KiB of entries per call into the kernel, aligned as the entries need it.
+	address := walk_file_info_address()
+	if address == unsafe { nil } {
+		return false
+	}
+	buffer := [4096]u64{}
+	mut info_class := first_class
+	for {
+		if C.v_os_walk_file_info(address, handle, info_class, voidptr(&buffer[0]), u32(sizeof(buffer))) == 0 {
+			return info_class == walk_info_next
+		}
+		info_class = walk_info_next
+		mut entry := unsafe { &u8(&buffer[0]) }
+		for {
+			// Each entry starts with the distance to the next one, which is 0 for the last.
+			next := unsafe { *(&u32(entry)) }
+			attr := unsafe { *(&u32(entry + walk_entry_attributes)) }
+			name_bytes := unsafe { *(&u32(entry + walk_entry_name_bytes)) }
+			name := unsafe { string_from_wide2(&u16(entry + walk_entry_name), int(name_bytes / 2)) }
+			if name != '.' && name != '..' {
+				remaining << WalkPending{
+					path:          path + path_separator + name
+					listed_as_dir: (attr & u32(C.FILE_ATTRIBUTE_DIRECTORY)) != 0
+						&& (attr & windows_file_attribute_reparse_point) == 0
+				}
+			}
+			if next == 0 {
+				break
+			}
+			entry = unsafe { entry + next }
+		}
+	}
+	return true
+}
+
+// walk_list_by_name appends the entries of the directory `path` to `remaining` as
+// walk_list_handle does, and returns whether the directory could be listed. It finds the
+// directory by its name, as `ls` does and as a walk did before. walk_list_with uses it
+// only for a directory that walk_list_handle could not list.
+fn walk_list_by_name(path string, mut remaining []WalkPending) bool {
+	mut found := Win32finddata{}
+	wpattern := (path + path_separator + '*').to_wide()
+	search := C.FindFirstFile(wpattern, voidptr(&found))
+	unsafe { free(wpattern) }
+	if search == invalid_handle_value {
+		return false
+	}
+	for {
+		name := unsafe { string_from_wide(&found.c_file_name[0]) }
+		if name != '.' && name != '..' {
+			remaining << WalkPending{
+				path:          path + path_separator + name
+				listed_as_dir: (found.dw_file_attributes & u32(C.FILE_ATTRIBUTE_DIRECTORY)) != 0
+					&& (found.dw_file_attributes & windows_file_attribute_reparse_point) == 0
+			}
+		}
+		if C.FindNextFile(search, voidptr(&found)) == 0 {
+			break
+		}
+	}
+	C.FindClose(search)
+	return true
+}
+
+// walk_list_with is walk_list, with the first way of asking what the directory is and the
+// first class of its listing given by the caller: see walk_attributes and walk_list_handle.
+// What opened and does not say what it is, in any of the three ways, is listed through its
+// handle like a directory, and is one when that works: the handle was opened without following
+// a link, so this lists a link itself, which has no entries, and never what it leads to.
+// A directory that said it is no link and can not be listed through its handle is listed by
+// name while the handle is still open. That is the one place where a walk on Windows finds a
+// directory by its name again, as a walk does on other systems.
+fn walk_list_with(pending WalkPending, mut remaining []WalkPending, first_way int, first_class int) WalkKind {
+	if !pending.listed_as_dir || pending.path == '' {
+		// The empty path with a separator after it would be the root of the current drive.
+		// It is what is left of a root that was empty or only separators, which is not walked.
+		return .other
+	}
+	wpath := (pending.path + path_separator).to_wide()
+	handle := C.CreateFileW(wpath, walk_access_list, walk_share_all, unsafe { nil }, u32(C.OPEN_EXISTING),
+		walk_open_flags, unsafe { nil })
+	if handle == invalid_handle_value {
+		// Nothing is listed, so nothing depends on this second look by name: it only tells a
+		// directory that may not be listed, which is passed over, from a link that may not be,
+		// and from a path that is gone or is no directory.
+		attr := C.GetFileAttributesW(wpath)
+		unsafe { free(wpath) }
+		if attr == walk_attributes_unknown || (attr & u32(C.FILE_ATTRIBUTE_DIRECTORY)) == 0 {
+			return .other
+		}
+		if (attr & windows_file_attribute_reparse_point) != 0 {
+			return .link
+		}
+		return .entered
+	}
+	attr := walk_attributes(handle, wpath, first_way)
+	unsafe { free(wpath) }
+	if attr != walk_attributes_unknown {
+		// What is no directory is no link to one either: through a share, a link to a file and
+		// a FIFO open under a path that ends in a separator, and are neither entered nor a root.
+		if (attr & u32(C.FILE_ATTRIBUTE_DIRECTORY)) == 0 {
+			C.CloseHandle(handle)
+			return .other
+		}
+		if (attr & windows_file_attribute_reparse_point) != 0 {
+			C.CloseHandle(handle)
+			return .link
+		}
+	}
+	first := remaining.len
+	mut listed := walk_list_handle(handle, pending.path, first_class, mut remaining)
+	if !listed && attr != walk_attributes_unknown {
+		// A listing by name follows a link, so it is only for what said that it is none.
+		listed = walk_list_by_name(pending.path, mut remaining)
+	}
+	C.CloseHandle(handle)
+	if attr == walk_attributes_unknown && !listed {
+		// It did not say what it is and could not be listed either, so nothing shows that it
+		// is a directory.
+		return .other
+	}
+	mut lo := first
+	mut hi := remaining.len - 1
+	for lo < hi {
+		remaining[lo], remaining[hi] = remaining[hi], remaining[lo]
+		lo++
+		hi--
+	}
+	return .entered
+}
+
+// walk_windows is the implementation of `walk` on Windows.
+fn walk_windows(path string, f fn (string)) {
+	root := walk_root(path)
+	mut remaining := []WalkPending{cap: 1000}
+	// A root that is a link is the one entry of its walk. A root that is anything else than a
+	// directory is not walked, and is no entry either.
+	if walk_list(root, mut remaining) == .link {
+		f(root.path)
+	}
+	for remaining.len > 0 {
+		cur := remaining.pop()
+		if walk_list(cur, mut remaining) != .entered {
+			f(cur.path)
+		}
+	}
+}
+
+// walk_with_context_windows is the implementation of `walk_with_context` on Windows.
+fn walk_with_context_windows(path string, context voidptr, fcb FnWalkContextCB) {
+	root := walk_root(path)
+	mut remaining := []WalkPending{cap: 1000}
+	// `fcb` is called for everything but the root.
+	walk_list(root, mut remaining)
+	for remaining.len > 0 {
+		cur := remaining.pop()
+		fcb(context, cur.path)
+		walk_list(cur, mut remaining)
+	}
+}
+
+// mkdir creates a new directory with the specified path.
+pub fn mkdir(path string, params MkdirParams) ! {
+	if path == '.' {
+		return
+	}
+	apath := real_path(path)
+	if !C.CreateDirectory(apath.to_wide(), 0) {
+		// Read the code before the concatenation below allocates, or the message
+		// can name an error that never happened. See native_glob_pattern.
+		error_num := int(C.GetLastError())
+		return error_with_code('mkdir failed for "${apath}", because CreateDirectory returned: ' +
+			get_error_msg(error_num), error_num)
+	}
+}
+
+// Ref - https://docs.microsoft.com/en-us/cpp/c-runtime-library/reference/get-osfhandle?view=vs-2019
+// get_file_handle retrieves the operating-system file handle that is associated with the specified file descriptor.
+pub fn get_file_handle(path string) HANDLE {
+	cfile := vfopen(path, 'rb') or { return HANDLE(invalid_handle_value) }
+	handle := HANDLE(C._get_osfhandle(fileno(cfile))) // CreateFile? - hah, no -_-
+	return handle
+}
+
+// Ref - https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulefilenamea
+// get_module_filename retrieves the fully qualified path for the file that contains the specified module.
+// The module must have been loaded by the current process.
+pub fn get_module_filename(handle HANDLE) !string {
+	unsafe {
+		mut sz := 4096 // Optimized length
+		mut buf := &u16(malloc_noscan(4096))
+		for {
+			status := int(C.GetModuleFileNameW(handle, voidptr(&buf), sz))
+			match status {
+				success {
+					return string_from_wide2(buf, sz)
+				}
+				else {
+					// Must handled with GetLastError and converted by FormatMessageW
+					return error('Cannot get file name from handle')
+				}
+			}
+		}
+	}
+	panic('this should be unreachable') // TODO: remove unreachable after loop
+}
+
+// Ref - https://docs.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-FormatMessageWa#parameters
+const format_message_allocate_buffer = 0x00000100
+const format_message_from_system = 0x00001000
+const format_message_ignore_inserts = 0x00000200
+
+// Ref - https://docs.microsoft.com/en-us/windows/win32/debug/system-error-codes--12000-15999-
+const max_error_code = 15841
+
+// ptr_win_get_error_msg return string (voidptr)
+// representation of error, only for windows.
+fn ptr_win_get_error_msg(code u32) voidptr {
+	mut buf := voidptr(unsafe { nil })
+	// Check for code overflow
+	if code > u32(max_error_code) {
+		return buf
+	}
+	C.FormatMessageW(format_message_allocate_buffer | format_message_from_system | format_message_ignore_inserts,
+		0, code, 0, voidptr(&buf), 0, 0)
+	return buf
+}
+
+// get_error_msg return error code representation in string.
+// The line break that FormatMessageW puts at the end of a system message is not
+// part of the result.
+pub fn get_error_msg(code int) string {
+	if code < 0 { // skip negative
+		return ''
+	}
+	ptr_text := ptr_win_get_error_msg(u32(code))
+	if ptr_text == 0 { // compare with null
+		return ''
+	}
+	msg := wide_ptr_to_string(&u16(ptr_text))
+	C.LocalFree(ptr_text)
+	// Only the terminating "\r\n" is removed; the text keeps its final period.
+	return msg.trim_right('\r\n')
+}
+
+// execute starts the specified command, waits for it to complete, and returns its output.
+// In opposition to `raw_execute` this function rejects `&&`, `||`, and linefeeds when they appear
+// outside double-quoted strings before delegating to `cmd.exe`.
+@[deprecated: 'use os.exec with an argument array; command strings can allow shell injection']
+pub fn execute(cmd string) Result {
+	return execute_shell(cmd)
+}
+
+fn execute_shell(cmd string) Result {
+	if windows_execute_has_forbidden_shell_operator(cmd) {
+		return Result{
+			exit_code: -1
+			output:    '&&, || and \\n are not allowed in shell commands'
+		}
+	}
+	return unsafe { raw_execute_shell(cmd) }
+}
+
+// win_exec_application_name returns the executable that `CreateProcessW` must start for the
+// absolute path `exe`. With an application name, `CreateProcessW` does not append `.exe` to an
+// extension-less path, so `-o build/prog` (which writes `build/prog.exe`) would otherwise fail
+// with "The system cannot find the file specified".
+fn win_exec_application_name(exe string) string {
+	if !is_file(exe) && file_ext(exe) == '' && is_file(exe + '.exe') {
+		return exe + '.exe'
+	}
+	return exe
+}
+
+// exec starts the specified command with arguments, waits for it to complete, and returns its output.
+pub fn exec(args []string) Result {
+	if args.len == 0 {
+		return Result{
+			exit_code: -1
+			output:    'exec requires at least one argument'
+		}
+	}
+	mut command_line := requote_arg(args[0])
+	if args.len > 1 {
+		command_line += ' ' + requote_args(args[1..])
+	}
+	mut application_name := ''
+	filename_lc := args[0].to_lower_ascii()
+	if is_abs_path(args[0]) && !filename_lc.ends_with('.bat') && !filename_lc.ends_with('.cmd') {
+		application_name = win_exec_application_name(args[0])
+	}
+	return windows_execute_command_line(command_line, application_name, args.join(' '), false)
+}
+
+// windows_execute_has_forbidden_shell_operator rejects only the command chaining operators that `cmd.exe`
+// treats specially outside double-quoted strings.
+fn windows_execute_has_forbidden_shell_operator(cmd string) bool {
+	mut in_double_quotes := false
+	for i := 0; i < cmd.len; i++ {
+		ch := cmd[i]
+		if ch == `"` {
+			in_double_quotes = !in_double_quotes
+			continue
+		}
+		if ch == `\n` {
+			return true
+		}
+		if in_double_quotes {
+			continue
+		}
+		if ch == `&` && i + 1 < cmd.len && cmd[i + 1] == `&` {
+			return true
+		}
+		if ch == `|` && i + 1 < cmd.len && cmd[i + 1] == `|` {
+			return true
+		}
+	}
+	return false
+}
+
+// raw_execute starts the specified command, waits for it to complete, and returns its output.
+// It's marked as `unsafe` to help emphasize the problems that may arise by allowing, for example,
+// user provided escape sequences.
+@[deprecated: 'use os.exec with an argument array; command strings can allow shell injection']
+@[unsafe]
+pub fn raw_execute(cmd string) Result {
+	return unsafe { raw_execute_shell(cmd) }
+}
+
+@[unsafe]
+fn raw_execute_shell(cmd string) Result {
+	mut pcmd := cmd
+	if cmd.contains('./') {
+		pcmd = pcmd.replace('./', '.\\')
+	}
+	// Both standard handles already point to the capture pipe. Appending a
+	// redirection changes echo output and overrides the caller's stdout redirection.
+	// /s removes only this wrapper's outer quotes, preserving the command inside.
+	return windows_execute_command_line('cmd /s /c "${pcmd}"', '', cmd, true)
+}
+
+fn windows_execute_command_line(command_line_text string, application_name string, display_cmd string, expand_environment bool) Result {
+	mut child_stdin := &u32(unsafe { nil })
+	mut child_stdout_read := &u32(unsafe { nil })
+	mut child_stdout_write := &u32(unsafe { nil })
+	mut sa := SecurityAttributes{}
+	sa.n_length = sizeof(C.SECURITY_ATTRIBUTES)
+	sa.b_inherit_handle = true
+	create_pipe_ok := C.CreatePipe(voidptr(&child_stdout_read), voidptr(&child_stdout_write),
+		voidptr(&sa), 0)
+	if !create_pipe_ok {
+		error_num := int(C.GetLastError())
+		error_msg := get_error_msg(error_num)
+		return Result{
+			exit_code: error_num
+			output:    'exec failed (CreatePipe): ${error_msg}'
+		}
+	}
+	defer {
+		// Setup failures still leave both pipe handles owned by this process.
+		close_valid_handle(&child_stdout_read)
+		close_valid_handle(&child_stdout_write)
+	}
+	set_handle_info_ok := C.SetHandleInformation(child_stdout_read, C.HANDLE_FLAG_INHERIT, 0)
+	if !set_handle_info_ok {
+		error_num := int(C.GetLastError())
+		error_msg := get_error_msg(error_num)
+		return Result{
+			exit_code: error_num
+			output:    'exec failed (SetHandleInformation): ${error_msg}'
+		}
+	}
+	proc_info := ProcessInformation{}
+	start_info := StartupInfo{
+		lp_reserved2: unsafe { nil }
+		lp_reserved:  unsafe { nil }
+		lp_desktop:   unsafe { nil }
+		lp_title:     unsafe { nil }
+		cb:           sizeof(StartupInfo)
+		h_std_input:  child_stdin
+		h_std_output: child_stdout_write
+		h_std_error:  child_stdout_write
+		dw_flags:     u32(C.STARTF_USESTDHANDLES)
+	}
+
+	mut command_line_ptr := command_line_text.to_wide()
+	mut expanded_command_line := [32768]u16{}
+	if expand_environment {
+		C.ExpandEnvironmentStringsW(command_line_ptr, voidptr(&expanded_command_line), 32768)
+		command_line_ptr = unsafe { &expanded_command_line[0] }
+	}
+	mut application_name_ptr := &u16(unsafe { nil })
+	if application_name != '' {
+		application_name_ptr = application_name.to_wide()
+	}
+	windows_avoid_long_temp_env()
+	create_process_ok := C.CreateProcessW(application_name_ptr, command_line_ptr, 0, 0, C.TRUE,
+		C.CREATE_NO_WINDOW, 0, 0, voidptr(&start_info), voidptr(&proc_info))
+	if !create_process_ok {
+		error_num := int(C.GetLastError())
+		error_msg := get_error_msg(error_num)
+		return Result{
+			exit_code: error_num
+			output:    'exec failed (CreateProcess) with code ${error_num}: ${error_msg} cmd: ${display_cmd}'
+		}
+	}
+	close_valid_handle(&child_stdout_write)
+	buf := [4096]u8{}
+	mut read_data := strings.new_builder(1024)
+	for {
+		mut result := false
+		mut bytes_read := u32(0)
+		unsafe {
+			result = C.ReadFile(child_stdout_read, &buf[0], 1000, voidptr(&bytes_read), 0)
+		}
+		if result == false || bytes_read == 0 {
+			break
+		}
+		unsafe {
+			read_data.write_ptr(&buf[0], int(bytes_read))
+		}
+	}
+	soutput := decode_windows_captured_output(read_data.str())
+	unsafe { read_data.free() }
+	mut exit_code := u32(0)
+	C.WaitForSingleObject(proc_info.h_process, C.INFINITE)
+	// The SDK DWORD output is a 32-bit value; use its exact pointer type.
+	unsafe {
+		C.GetExitCodeProcess(proc_info.h_process, &C.DWORD(&exit_code))
+	}
+	C.CloseHandle(proc_info.h_process)
+	C.CloseHandle(proc_info.h_thread)
+	return Result{
+		output:    soutput
+		exit_code: int(i32(exit_code))
+	}
+}
+
+// symlink creates a symbolic link and preserves the Win32 error code on failure.
+pub fn symlink(origin string, target string) ! {
+	// this is a temporary fix for TCC32 due to runtime error
+	// TODO: find the cause why TCC32 for Windows does not work without the compiletime option
+	$if x64 || x32 {
+		mut flags := 0
+		if is_dir(origin) {
+			flags ^= 1
+		}
+
+		flags ^= 2 // SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE
+		res := C.CreateSymbolicLinkW(target.to_wide(), origin.to_wide(), flags)
+
+		// 1 = success, != 1 failure => https://stackoverflow.com/questions/33010440/createsymboliclink-on-windows-10
+		if res != 1 {
+			code := int(C.GetLastError())
+			return error_win32(code: code)
+		}
+		if !exists(target) {
+			return error('C.CreateSymbolicLinkW reported success, but symlink still does not exist')
+		}
+		return
+	}
+	return error('could not symlink')
+}
+
+// readlink reads the target of a symbolic link.
+// TODO: implement this for windows too.
+pub fn readlink(path string) !string {
+	return error('${@METHOD} not yet supported on windows')
+}
+
+// link creates a hard link and preserves the Win32 error code on failure.
+pub fn link(origin string, target string) ! {
+	res := C.CreateHardLinkW(target.to_wide(), origin.to_wide(), unsafe { nil })
+	// 1 = success, != 1 failure => https://stackoverflow.com/questions/33010440/createsymboliclink-on-windows-10
+	if res != 1 {
+		code := int(C.GetLastError())
+		return error_win32(code: code)
+	}
+	if !exists(target) {
+		return error('C.CreateHardLinkW reported success, but link still does not exist')
+	}
+}
+
+pub fn (mut f File) close() {
+	if !f.is_opened {
+		return
+	}
+	f.is_opened = false
+	cfile := f.cfile
+	f.cfile = unsafe { nil }
+	C.fflush(cfile)
+	C.fclose(cfile)
+}
+
+pub struct ExceptionRecord {
+pub:
+	// status_ constants
+	code        u32
+	flags       u32
+	record      &ExceptionRecord = unsafe { nil }
+	address     voidptr
+	param_count u32
+	// params []voidptr
+}
+
+pub struct ContextRecord {
+	// TODO
+}
+
+pub struct ExceptionPointers {
+pub:
+	exception_record &ExceptionRecord = unsafe { nil }
+	context_record   &ContextRecord   = unsafe { nil }
+}
+
+pub type VectoredExceptionHandler = fn (&ExceptionPointers) u32
+
+// This is defined in builtin because we use vectored exception handling
+// for our unhandled exception handler on windows
+// As a result this definition is commented out to prevent
+// duplicate definitions from displeasing the compiler
+// fn C.AddVectoredExceptionHandler(u32, VectoredExceptionHandler)
+pub fn add_vectored_exception_handler(first bool, handler VectoredExceptionHandler) {
+	// Pass the handler as `void*`: the V signature returns u32 where the header's
+	// PVECTORED_EXCEPTION_HANDLER returns LONG, and strict C rejects that pointer.
+	c_handler := voidptr(handler)
+	C.AddVectoredExceptionHandler(u32(first), c_handler)
+}
+
+// uname returns information about the platform on which the program is running.
+// Currently `uname` on windows is not standardized, so it just mimics current practices from other popular software/language implementations:
+// - busybox-v1.35.0 * `busybox uname -a` => `Windows_NT HOSTNAME 10.0 19044 x86_64 MS/Windows`
+// - rust/coreutils-v0.0.17 * `coreutils uname -a` => `Windows_NT HOSTNAME 10.0 19044 x86_64 MS/Windows (Windows 10)`
+// - Python3 => `uname_result(system='Windows', node='HOSTNAME', release='10', version='10.0.19044', machine='AMD64')`
+//
+// See: [NT Version Info](https://en.wikipedia.org/wiki/Windows_NT) @@ <https://archive.is/GnnvF>
+// and: [NT Version Info (detailed)](https://en.wikipedia.org/wiki/Comparison_of_Microsoft_Windows_versions#NT_Kernel-based_2)
+pub fn uname() Uname {
+	nodename := hostname() or { '' }
+	// ToDO: environment variables have low reliability; check for another quick way
+	machine :=
+		getenv('PROCESSOR_ARCHITECTURE') // * note: 'AMD64' == 'x86_64' (not standardized, but 'x86_64' use is more common; but, python == 'AMD64')
+	version_info := exec(['cmd', '/d', '/c', 'ver'])
+	release, version := if version_info.exit_code == 0 {
+		windows_version_parts(version_info.output)
+	} else {
+		'', ''
+	}
+	return Uname{
+		sysname:  'Windows_NT' // as of 2022-12, WinOS has only two possible kernels ~ 'Windows_NT' or 'Windows_9x'
+		nodename: nodename
+		machine:  machine.trim_space()
+		release:  release // Major.minor-only == "primary"/release version
+		version:  version
+	}
+}
+
+// hostname returns the computer name and preserves the Win32 error code on failure.
+pub fn hostname() !string {
+	buf := [255]u16{}
+	size := u32(255)
+	res := C.GetComputerNameW(&buf[0], voidptr(&size))
+	if !res {
+		code := int(C.GetLastError())
+		return error_win32(code: code)
+	}
+	return unsafe { string_from_wide(&buf[0]) }
+}
+
+// loginname returns the user name and preserves the Win32 error code on failure.
+pub fn loginname() !string {
+	buf := [255]u16{}
+	size := u32(255)
+	res := C.GetUserNameW(&buf[0], voidptr(&size))
+	if !res {
+		code := int(C.GetLastError())
+		return error_win32(code: code)
+	}
+	return unsafe { string_from_wide(&buf[0]) }
+}
+
+// ensure_folder_is_writable checks that `folder` exists, and is writable to the process, by creating an empty file in it, then deleting it.
+pub fn ensure_folder_is_writable(folder string) ! {
+	if !exists(folder) {
+		return error_with_code('`${folder}` does not exist', 1)
+	}
+	if !is_dir(folder) {
+		return error_with_code('`folder` is not a folder', 2)
+	}
+	tmp_folder_name := 'tmp_perm_check_pid_' + getpid().str()
+	tmp_perm_check := join_path_single(folder, tmp_folder_name)
+	write_file(tmp_perm_check, 'test') or {
+		return error_with_code('cannot write to folder "${folder}": ${err}', 3)
+	}
+	rm(tmp_perm_check)!
+}
+
+@[inline]
+pub fn getpid() int {
+	return C._getpid()
+}
+
+@[inline]
+pub fn getppid() int {
+	return 0
+}
+
+@[inline]
+pub fn getuid() int {
+	return 0
+}
+
+@[inline]
+pub fn geteuid() int {
+	return 0
+}
+
+@[inline]
+pub fn getgid() int {
+	return 0
+}
+
+@[inline]
+pub fn getegid() int {
+	return 0
+}
+
+pub fn posix_set_permission_bit(path_s string, mode u32, enable bool) {
+	// windows has no concept of a permission mask, so do nothing
+}
+
+fn C.GetLongPathName(short_path &u16, long_path &u16, long_path_bufsize u32) u32
+
+// get_long_path has no meaning for *nix, but has for windows, where `c:\folder\some~1` for example
+// can be the equivalent of `c:\folder\some spa ces`. On *nix, it just returns a copy of the input path.
+fn get_long_path(path string) !string {
+	if !path.contains('~') {
+		return path
+	}
+	input_short_path := path.to_wide()
+	defer {
+		unsafe { free(input_short_path) }
+	}
+	long_path_buf := [4096]u16{}
+	// nNumberOfCharacters counts WCHARs, not bytes: sizeof would claim room
+	// for 8192 characters in a 4096 element buffer.
+	res := C.GetLongPathName(input_short_path, &long_path_buf[0], u32(long_path_buf.len))
+	if res == 0 {
+		code := int(C.GetLastError())
+		return error_win32(code: code)
+	}
+	if res >= u32(long_path_buf.len) {
+		return error_win32(code: C.ERROR_INSUFFICIENT_BUFFER)
+	}
+	long_path := wide_ptr_to_string(&long_path_buf[0])
+	return long_path
+}
+
+// page_size returns the page size in bytes.
+pub fn page_size() int {
+	sinfo := C.SYSTEM_INFO{}
+	C.GetSystemInfo(&sinfo)
+	return int(sinfo.dwPageSize)
+}
+
+// disk_usage returns disk usage of `path`.
+pub fn disk_usage(path string) !DiskUsage {
+	mut free_bytes_available_to_caller := C.ULARGE_INTEGER{}
+	mut total := C.ULARGE_INTEGER{}
+	mut available := C.ULARGE_INTEGER{}
+	mut ret := false
+	if path == '.' || path == '' {
+		ret = C.GetDiskFreeSpaceExA(&char(unsafe { nil }), &free_bytes_available_to_caller, &total,
+			&available)
+	} else {
+		ret = C.GetDiskFreeSpaceExA(&char(path.str), &free_bytes_available_to_caller, &total,
+			&available)
+	}
+	if ret == false {
+		return error('cannot get disk usage of path')
+	}
+	return DiskUsage{
+		total:     total.QuadPart
+		available: available.QuadPart
+		used:      total.QuadPart - available.QuadPart
+	}
+}
