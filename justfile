@@ -8,8 +8,9 @@ set dotenv-load
 # Use an npm binary as an option
 export PATH := "./node_modules/.bin:" + env('PATH')
 
-# CLI shortcut for help
+# CLI shortcuts
 alias h := help
+alias p := gacp
 
 ## Arguments
 # Argument names can follow the recipe name and be "" quoted on the CLI
@@ -75,13 +76,13 @@ build: check
 
 # bun run --bun --install=fallback [...]
 run *args: build
-    bun run --bun --install=fallback --watch {{ args }}
+    bun run --bun --install=fallback {{ args }}
 
 # bun [...]
 bun *args:
     bun {{ args }}
 
-# Remove git repo files which are ignored
+# Remove git remote files which are in .gitignore
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
@@ -95,11 +96,45 @@ gacp *args:
     git commit -m "$message"
     git push
 
-# Python management
-pipx-uv:
+# Install python management by pipx and uv
+uv-pipx:
     which pipx || sudo apt install pipx || pipx ensurepath
-    pipx install uv
+    which uv || pipx install uv
 
 # uv [...]
-uv *args:
+uv *args: uv-pipx
     uv {{ args }}
+
+# Download V language compiler
+v-install:
+  #!/usr/bin/env bash
+  which v && exit 0
+
+  latest() {
+    curl --silent "https://api.github.com/repos/vlang/v/releases/latest" | LC_ALL=C tr -d "\n" | sed -e 's|^.*\("tag_name"[^,]*\).*|\1|' | cut -d'"' -f4
+  }
+
+  download() {
+    echo "Downloading: https://github.com/vlang/v/releases/download/$1/v_linux$2.zip"
+    curl -fsSL "https://github.com/vlang/v/releases/download/$1/v_linux$2.zip" --output v_linux.zip
+    unzip "v_linux$2.zip"
+    rm "v_linux$2.zip"
+    cd v && ./v symlink ~/.local/bin
+  }
+
+  arch=$(uname -i)
+  if  [[ $arch == arm* ]] || [[ $arch = aarch64 ]]; then
+    arch="_arm64"
+  else
+    arch=""
+  fi
+
+  download `latest` $arch
+
+# v [...]
+v *args: v-install
+  v {{ args }}
+
+# Install all tooling
+tooling: uv-pipx v-install
+  @echo "No errors? Good."
