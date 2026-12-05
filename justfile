@@ -87,9 +87,9 @@ bun *args:
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
-# Git add commit push with date if no ["message arg"]
+# Git add commit push with date if no ["message"]
 [positional-arguments]
-gacp *args:
+gacp message:
     #!/usr/bin/env bash
     date=$(date +"%A %Y-%m-%d %H:%M:%S")
     message="${1:-$date}"
