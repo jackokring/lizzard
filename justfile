@@ -29,7 +29,7 @@ alias p := gacp
 # [parallel] on the line above a recipe makes dependancies run parallel.
 
 ## General
-# [group('name')] can be used a number of times a a recipe decorator
+# [group('name')] can be used a number of times as a recipe decorator
 # to improve the just --list of recipies with a group organization.
 # A name starting with _ or decorated [private] is never listed.
 # [android], [dragonfly], [freebsd], [linux], [macos], [netbsd], [openbsd],
@@ -88,13 +88,10 @@ unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
 # Git add commit push with date if no ["message"]
-[positional-arguments]
-gacp message:
+gacp message=`date +"%A %Y-%m-%d %H:%M:%S"`:
     #!/usr/bin/env bash
-    date=$(date +"%A %Y-%m-%d %H:%M:%S")
-    message="${1:-$date}"
     git add .
-    git commit -m "$message"
+    git commit -m "{{ message }}"
     git push
 
 # Install python management by pipx and uv
