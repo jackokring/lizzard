@@ -28,7 +28,6 @@ fn main() {
 	mut app := &App{}
 	app.static_mime_types['.less'] = 'text/css'
 	app.handle_static('assets', false)!
-	// serve PWA
-	app.handle_static('pwa', false)!
-	veb.run[App, Context](mut app, 8080)
+	// on bun port default
+	veb.run[App, Context](mut app, 4200)
 }

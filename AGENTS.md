@@ -16,7 +16,7 @@ a service worker for offline app-shell caching.
 - **Database:** PostgreSQL via the builtin V ORM driver
 - **ORM / migrations:** V builtin ORM
 - **Frontend:** server-rendered HTML, htmx
-- **PWA:** `pwa/worker.js` (hello-world service worker). `pwa/manifest.webmanifest`
+- **PWA:** `assets/worker.ts` (hello-world service worker). `assets/manifest.webmanifest`
   and PNG icons in `assets/icons/` are planned.
 - **Client JS:** vendored `assets/htmx.min.js` and `assets/less.js`, loaded by
   `templates/index.html`
@@ -37,7 +37,7 @@ a service worker for offline app-shell caching.
 
 ## Repository layout
 
-```
+```txt
 .
 ├── .editorconfig
 ├── .env
@@ -83,8 +83,8 @@ a service worker for offline app-shell caching.
 
 ## PWA notes
 
-- `pwa/worker.js` is registered from `templates/index.html` as `/worker.js`.
-- Bump `VERSION` in `pwa/worker.js` whenever a cached asset changes so clients
+- `assets/worker.js` is registered from `templates/index.html`.
+- Bump `VERSION` in `assets/worker.js` whenever a cached asset changes so clients
   pick up the new app shell (caching is still TODO).
 
 <!-- TODO: offline strategy decisions, update prompts, notifications, install flow. -->
@@ -94,7 +94,7 @@ a service worker for offline app-shell caching.
 - Make small, focused changes that match the surrounding style; leave unrelated
   files (especially vendored assets) alone.
 - Never commit secrets or `.env`; don't hand-edit vendored `assets/htmx.min.js`
-  or `assets/less.js`.
+  or `assets/less.js`, or other vendored minified JS code.
 - Verify changes with `v main.v`, then run `v run .` and check `GET /api` and
   `/assets/main.less` (static MIME errors only show up at startup).
 - Update this file when a new convention or stack piece becomes permanent.

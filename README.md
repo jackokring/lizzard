@@ -13,6 +13,12 @@ compiled server code with static typing (`v` is similar to `go`) and enough
 flexibility to extend the `*.js` ecosystem without relying on its syntax
 (which I don't enjoy due to a few coercion issues and ...).
 
+```bash
+# to activate just (npm too?)
+bun just
+# now just shows help
+```
+
 It should be noted that things can only get so far without setting a concrete
 project functional goal, and so here's a plan list. Of course it's written as
 a list designed for an AI to go through. I don't think AIs are stupid, just
@@ -77,9 +83,10 @@ creating an OpenAPI specification file. Maybe with authentication
 - [ ] `favorite.ico`, `robots.txt`, `sitemap.xml` (maybe using sitemap indexes)
 - [ ] `https://github.com/commandprompt/plx` for maybe some `postgres` languages
 added in between `$$ ... $$` delimiters
-- [ ] `python` and `click` for tooling
+- [ ] `https://github.com/tablecli/tablecli` for maybe easy `postgres` TUI
+- [ ] `python` and `click` (nice CLI building) for tooling
 - [ ] `jquey`, `underscore` and `backbone` just in case needed
-- [ ] `lit` for some frontend options
+- [ ] `lit` for some frontend JS options
 - [ ] `bun` tooling too for `typescript`
 
 ## All Done List

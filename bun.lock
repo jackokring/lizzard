@@ -9,12 +9,13 @@
         "@types/bootstrap": "^5.2.11",
         "@types/jquery": "^4.0.1",
         "@types/marked": "^5.0.2",
+        "@types/serviceworker": "^0.0.211",
         "@types/underscore": "^1.13.0",
         "just-install": "^2.0.2",
         "ts-lit-plugin": "^2.0.2",
       },
       "devDependencies": {
-        "@types/bun": "latest",
+        "@types/bun": "^1.4.5",
       },
       "peerDependencies": {
         "typescript": "^7",
@@ -43,6 +44,8 @@
     "@types/marked": ["@types/marked@5.0.2", "", {}, "sha512-OucS4KMHhFzhz27KxmWg7J+kIYqyqoW5kdIEI319hqARQQUTqhao3M/F+uFnDXD0Rg72iDDZxZNxq5gvctmLlg=="],
 
     "@types/node": ["@types/node@26.6.11", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ=="],
+
+    "@types/serviceworker": ["@types/serviceworker@0.0.211", "", {}, "sha512-HQO/lfU+gKMOVTiX6KGZsdm9G5DbcW9gaQZkiCXbUg5r0xIjKoXCWhh9pxcioI1voXivuWXhsdAEPw8AVjHJtg=="],
 
     "@types/underscore": ["@types/underscore@1.13.0", "", {}, "sha512-L6LBgy1f0EFQZ+7uSA57+n2g/s4Qs5r06Vwrwn0/nuK1de+adz00NWaztRQ30aEqw5qOaWbPI8u2cGQ52lj6VA=="],
 

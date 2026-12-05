@@ -5,10 +5,11 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
+    "bun-link": "sudo ln -s $(which bun) /usr/bin/npm",
     "just": "bun just-install && rm ./node_modules/.bin/just # to install just and unhack"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "^1.4.5"
   },
   "peerDependencies": {
     "typescript": "^7"
@@ -18,6 +19,7 @@
     "@types/bootstrap": "^5.2.11",
     "@types/jquery": "^4.0.1",
     "@types/marked": "^5.0.2",
+    "@types/serviceworker": "^0.0.211",
     "@types/underscore": "^1.13.0",
     "just-install": "^2.0.2",
     "ts-lit-plugin": "^2.0.2"
