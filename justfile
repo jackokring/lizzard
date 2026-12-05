@@ -131,6 +131,7 @@ vlang:
       curl -fsSL "https://github.com/vlang/v/releases/download/$1/v_linux$2.zip" --output v_linux.zip
       unzip "v_linux.zip"
       rm "v_linux.zip"
+      rm -rf "vlang$2"
       mv v "vlang$2"
       "./vlang$2/v" symlink ~/.local/bin
     }
