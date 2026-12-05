@@ -1,5 +1,0 @@
-module json2
-
-import strings as json2
-
-_ := json2.new_builder(8)

@@ -1,3 +1,0 @@
-module main
-fn take(p &int) {}
-fn main() { take((nil)) }

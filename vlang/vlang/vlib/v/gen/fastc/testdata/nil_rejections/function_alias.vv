@@ -1,3 +1,0 @@
-module main
-type Callback = fn ()
-fn main() { mut callback := Callback(fn () {}); callback = nil }

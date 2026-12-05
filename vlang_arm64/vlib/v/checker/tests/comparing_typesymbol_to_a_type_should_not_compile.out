@@ -1,7 +1,0 @@
-vlib/v/checker/tests/comparing_typesymbol_to_a_type_should_not_compile.vv:10:7: error: infix expr: cannot use `v.checker.tests.diagnostic_types.Type` (right expression) as `v.checker.tests.diagnostic_types.TypeSymbol`
-    8 |     x := ityp == fixture.string_type
-    9 |     // A symbol pointer cannot be compared to a scalar type handle.
-   10 |     z := isym == fixture.string_type
-      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-   11 |     println(x)
-   12 |     println(z)

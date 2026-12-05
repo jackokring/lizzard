@@ -110,14 +110,14 @@ uv *args: uv-pipx
 # Install V language compiler
 vlang:
     #!/usr/bin/env bash
-    arch=$(uname -i)
+    arch=$(uname -m)
     rm ~/.local/bin/v
-    if  [[ $arch == arm* ]] || [[ $arch == aarch64 ]] || [[ $arch == unknown ]]; then
+    if  [[ $arch == arm* ]] || [[ $arch == aarch64 ]]; then
       arch="_arm64"
-      cd "vlang_arm64" && ./v symlink ~/.local/bin
+      "./vlang_arm64/v" symlink ~/.local/bin
     else
       arch=""
-      cd "vlang" && ./v symlink ~/.local/bin
+      "./vlang/v" symlink ~/.local/bin
     fi
 
     which v && exit 0
@@ -132,7 +132,7 @@ vlang:
       unzip "v_linux.zip"
       rm "v_linux.zip"
       mv v "vlang$2"
-      cd "vlang$2" && ./v symlink ~/.local/bin
+      "./vlang$2/v" symlink ~/.local/bin
     }
 
     download `latest` $arch

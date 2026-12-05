@@ -1,3 +1,0 @@
-module a
-
-import x.atomics as _
