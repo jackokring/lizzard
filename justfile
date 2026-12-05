@@ -68,19 +68,20 @@ help:
 
 # bun check
 check:
-    bun check
+    which bun && bun check
 
 # bun build <dir>/*.ts --outdir <dir>
 build: check
     bun build assets/*.ts --outdir assets
+    which v && v main.v
 
 # bun run --bun --install=fallback [...]
 run *args: build
     bun run --bun --install=fallback {{ args }}
 
-# bun [...]
+# bun install [...]
 bun *args:
-    bun {{ args }}
+    bun install {{ args }}
 
 # Remove git remote files which are in .gitignore
 unpublish:
@@ -101,41 +102,52 @@ uv-pipx:
     which pipx || sudo apt install pipx || pipx ensurepath
     which uv || pipx install uv
 
-# uv [...]
+# uv pip install [...]
+pip *args: uv-pipx
+    uv pip install {{ args }}
+
+# uv run [...]
 uv *args: uv-pipx
-    uv {{ args }}
+    uv run {{ args }}
 
-# Download V language compiler
-v-install:
-  #!/usr/bin/env bash
-  which v && exit 0
+# Install V language compiler
+vlang:
+    #!/usr/bin/env bash
+    which v && exit 0
 
-  latest() {
-    curl --silent "https://api.github.com/repos/vlang/v/releases/latest" | LC_ALL=C tr -d "\n" | sed -e 's|^.*\("tag_name"[^,]*\).*|\1|' | cut -d'"' -f4
-  }
+    latest() {
+      curl --silent "https://api.github.com/repos/vlang/v/releases/latest" | LC_ALL=C tr -d "\n" | sed -e 's|^.*\("tag_name"[^,]*\).*|\1|' | cut -d'"' -f4
+    }
 
-  download() {
-    echo "Downloading: https://github.com/vlang/v/releases/download/$1/v_linux$2.zip"
-    curl -fsSL "https://github.com/vlang/v/releases/download/$1/v_linux$2.zip" --output v_linux.zip
-    unzip "v_linux$2.zip"
-    rm "v_linux$2.zip"
-    cd v && ./v symlink ~/.local/bin
-  }
+    download() {
+      echo "Downloading: https://github.com/vlang/v/releases/download/$1/v_linux$2.zip"
+      curl -fsSL "https://github.com/vlang/v/releases/download/$1/v_linux$2.zip" --output v_linux.zip
+      unzip "v_linux$2.zip"
+      rm "v_linux$2.zip"
+      cd v && ./v symlink ~/.local/bin
+    }
 
-  arch=$(uname -i)
-  if  [[ $arch == arm* ]] || [[ $arch = aarch64 ]]; then
-    arch="_arm64"
-  else
-    arch=""
-  fi
+    arch=$(uname -i)
+    if  [[ $arch == arm* ]] || [[ $arch = aarch64 ]]; then
+      arch="_arm64"
+    else
+      arch=""
+    fi
 
-  download `latest` $arch
+    download `latest` $arch
 
-# v [...]
-v *args: v-install
-  v {{ args }}
+# Run main V binary
+main *args:
+    ./main {{ args }}
+
+# v install [...]
+v *args: vlang
+    v install {{ args }}
+
+# Synchronize packages
+sync: bun v
+    uv sync
 
 # Install all tooling
-tooling: uv-pipx v-install
-  bun install
-  @echo "No errors? Good."
+tooling: uv-pipx vlang sync
+    @echo "No errors? Good."

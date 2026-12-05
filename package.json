@@ -4,9 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "typecheck": "bun check",
-    "bun-link": "sudo ln -s $(which bun) /usr/bin/npm",
     "bun": "which bun || npm install -g bun",
+    "bun-link": "which bun && sudo ln -s $(which bun) /usr/bin/npm",
     "just": "bun just-install && (rm ./node_modules/.bin/just 2>/dev/null || true) && mv ./bin/just $BUN_INSTALL/bin"
   },
   "devDependencies": {
