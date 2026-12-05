@@ -137,4 +137,5 @@ v *args: v-install
 
 # Install all tooling
 tooling: uv-pipx v-install
+  bun install
   @echo "No errors? Good."
