@@ -94,3 +94,10 @@ gacp *args:
     git add .
     git commit -m "$message"
     git push
+
+# Python venv management
+pipx-uv:
+    which pipx || sudo apt install pipx
+    pipx install uv
+
+# Python

@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "bun check",
     "bun-link": "sudo ln -s $(which bun) /usr/bin/npm",
-    "just": "bun just-install && rm ./node_modules/.bin/just # to install just and unhack"
+    "just": "bun just-install && (rm ./node_modules/.bin/just 2>/dev/null || true) && mv ./bin/just $BUN_INSTALL/bin"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5"
