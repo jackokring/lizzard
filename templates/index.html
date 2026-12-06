@@ -3,19 +3,21 @@
 <head>
 	<meta charset='UTF-8'>
 	<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 	<title>@title</title>
-	<link rel='stylesheet/less' type='text/css' href='/assets/main.less'>
-	<link rel='stylesheet/css' type='text/css' href='/assets/bootstrap.min.css'>
+	<link rel='stylesheet/css' type='text/css' href='/assets/vendor/bootstrap.min.css'>
+	<link rel='stylesheet/less' type='text/css' href='/assets/less/main.less'>
   <link rel="manifest" href="/assets/manifest.json" />
-  <script type="module" src='/assets/lit.js'></script>
-	<script src='/assets/less.js'></script>
-	<script src='/assets/htmx.min.js'></script>
-	<script src='/assets/marked.umd.js'></script>
-	<script src='/assets/bootstrap.bundle.min.js'></script>
+	<script src='/assets/vendor/less.js'></script>
+	<script src='/assets/vendor/htmx.min.js'></script>
+	<script src='/assets/vendor/marked.umd.js'></script>
+	<script src='/assets/vendor/bootstrap.bundle.min.js'></script>
+	<script src='/assets/wasmoon/dist/index.js'></script>
+  <script type="module" src='/assets/js/lit.js'></script>
 	<script>
     // load PWA worker
 		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/assets/worker.js')
+			navigator.serviceWorker.register('/assets/js/worker.js')
 		}
 	</script>
 </head>

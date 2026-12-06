@@ -15,6 +15,7 @@ pub struct App {
 pub fn (app &App) index() veb.Result {
 	title := 'lizzard'
 	message := 'Your new V web app is powered by veb.'
+	// this is a macro to template from /templates
 	return $veb.html()
 }
 
@@ -24,9 +25,10 @@ pub fn (app &App) api(mut ctx Context) veb.Result {
 }
 
 fn main() {
-	// Keep asset and template paths stable for `v run .`.
+	// keep asset and template paths stable for `v run .`.
 	os.chdir(os.dir(@FILE))!
 	mut app := &App{}
+	// add browser less extension
 	app.static_mime_types['.less'] = 'text/css'
 	// loadtime scan of static directory
 	app.handle_static('assets', false)!

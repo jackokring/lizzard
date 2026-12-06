@@ -85,7 +85,7 @@ check:
 
 # bun build ... && v ...
 build: check vlang
-    bun build assets/*.ts --outdir assets
+    bun build assets/ts/*.ts --outdir assets/js
     v main.v
 
 # bun run --bun --install=fallback --watch [...]

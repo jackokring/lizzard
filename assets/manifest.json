@@ -2,7 +2,7 @@
   "name": "Lizzard",
   "short_name": "Lizzard",
   "version": "1",
-  "id": "/pwa",
+  "id": "lizzard",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,20 +11,10 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "/assets/icons/icon.svg",
+      "src": "/assets/icons/favicon.svg",
       "sizes": "48x48 72x72 96x96 128x128 256x256",
       "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "/assets/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/assets/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
     }
   ]
 }
