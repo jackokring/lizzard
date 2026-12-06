@@ -11,6 +11,7 @@ pub struct App {
 	veb.StaticHandler
 }
 
+// no parameter index() is @['/'] automatic mount
 pub fn (app &App) index() veb.Result {
 	title := 'lizzard'
 	message := 'Your new V web app is powered by veb.'
@@ -27,6 +28,7 @@ fn main() {
 	os.chdir(os.dir(@FILE))!
 	mut app := &App{}
 	app.static_mime_types['.less'] = 'text/css'
+	// loadtime scan of static directory
 	app.handle_static('assets', false)!
 	// on bun port default
 	veb.run[App, Context](mut app, 4200)
