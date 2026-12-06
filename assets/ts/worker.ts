@@ -3,6 +3,7 @@ const VERSION = '1'
 
 // Avoid UMD on new builds
 import _ from '../vendor/underscore-esm-min.js'
+import $ from '../vendor/jquery-4.1.0.min.js'
 import { marked } from '../vendor/marked.esm.js'
 import { LuaFactory } from '../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
