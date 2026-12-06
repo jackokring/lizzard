@@ -31,8 +31,9 @@ const production = !process.env.ROLLUP_WATCH
                 }
             },
         },
+        plugins: [ignore(['path', 'fs', 'child_process', 'crypto', 'url', 'module'])],
         copy({
-            targets: [{ src: 'build/glue.wasm', dest: 'dist' }],
+            targets: [{ src: '../wasmoon/dist/glue.wasm', dest: '.' }],??
         }),
     ],
 }) */

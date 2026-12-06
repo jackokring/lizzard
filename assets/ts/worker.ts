@@ -1,6 +1,12 @@
 // Minimal hello-world service worker for the app shell.
 const VERSION = '1'
 
+import { LuaFactory } from '../wasmoon/dist/index.js'
+// Initialize a new lua environment factory
+const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
+// Create a standalone lua environment from the factory
+const lua = await factory.createEngine()
+
 self.addEventListener('install', (event: ExtendableEvent) => {
   console.log('hello world from worker.js v' + VERSION)
   event.waitUntil(self.skipWaiting())
