@@ -88,8 +88,10 @@ bun *args:
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
+DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
+
 # Git add commit push with date if no ["message"]
-gacp message=`date +"%A %Y-%m-%d %H:%M:%S"`:
+gacp message=DATE_TIME:
     #!/usr/bin/env bash
     git add .
     git commit -m "{{ message }}"
