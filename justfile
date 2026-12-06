@@ -12,6 +12,7 @@ set dotenv-load
 export PATH := "./node_modules/.bin:" + env('PATH')
 #
 JUST := (just_executable() + " -f " + justfile())
+APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
 
 # CLI shortcuts
 alias h := help
@@ -106,7 +107,7 @@ gacp message=DATE_TIME:
 
 # Install python management by pipx and uv
 uv-pipx:
-    which pipx || sudo apt install pipx || pipx ensurepath
+    which pipx || sudo {{ APT }} pipx || pipx ensurepath
     which uv || pipx install uv
 
 # uv pip install [...]
