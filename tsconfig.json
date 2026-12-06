@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    "importHelpers": true,
+    "noEmitHelpers": true,
     "plugins": [
       {
         "name": "ts-lit-plugin",
