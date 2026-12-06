@@ -10,9 +10,11 @@ set lazy
 set dotenv-load
 # Use an npm binary as an option
 export PATH := "./node_modules/.bin:" + env('PATH')
-#
-JUST := (just_executable() + " -f " + justfile())
+# Variables
+JUST := (just_executable() + " -f " + module_file())
+MOD := ("just -f " + module_file())
 APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
+DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
 # CLI shortcuts
 alias h := help
@@ -73,6 +75,8 @@ alias p := gacp
 [default]
 help:
     @cat just.txt
+    @echo "In module: {{ MOD }}"
+    @echo "{{ DATE_TIME }}"
     @{{ JUST }} -l
 
 # bun check
@@ -95,8 +99,6 @@ bun *args:
 # Remove git remote files which are in .gitignore
 unpublish:
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
-
-DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
 # Git add commit push with date if no ["message"]
 gacp message=DATE_TIME:
