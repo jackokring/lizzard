@@ -1,4 +1,7 @@
 # Modules by <name>.just files
+# Use by just sys <sub-recipe>
+
+# System module
 mod sys
 
 # Avoids evaluating unused variables when that can be detemined
@@ -7,6 +10,8 @@ set lazy
 set dotenv-load
 # Use an npm binary as an option
 export PATH := "./node_modules/.bin:" + env('PATH')
+#
+JUST := (just_executable() + " -f " + justfile())
 
 # CLI shortcuts
 alias h := help
@@ -57,6 +62,8 @@ alias p := gacp
 # [confirm("Are you sure?")] for recipe confirmations.
 # [timestamp] is an information print decorator.
 # [positional-arguments] passes $0, $1, $2, ... .
+# For befores and afters it's possible to write
+# name: [<dependencies> ...] [&& <subsequents> ...]
 
 ## It's not everything but most of the essentials
 # Place further notes here.
@@ -65,7 +72,7 @@ alias p := gacp
 [default]
 help:
     @cat just.txt
-    @{{ just_executable() }} --list --justfile {{ justfile() }}
+    @{{ JUST }} -l
 
 # bun check
 check:
