@@ -1,5 +1,5 @@
 # System things
-# include by "mod sys" and use by "sys::<name>"
+# include by "mod sys" and use by "just sys <name>"
 
 # Variables
 JUST := (just_executable() + " -f " + module_file())

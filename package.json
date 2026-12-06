@@ -6,7 +6,7 @@
   "scripts": {
     "bun": "which bun || npm install -g bun",
     "bun-link": "which bun && sudo ln -s $(which bun) /usr/bin/npm",
-    "just": "bun just-install && (rm ./node_modules/.bin/just 2>/dev/null || true) && mv ./bin/just $BUN_INSTALL/bin"
+    "just": "which bun && bun install && bun just-install && (rm ./node_modules/.bin/just 2>/dev/null || true) && mv ./bin/just $BUN_INSTALL/bin"
   },
   "devDependencies": {
     "@types/backbone": "^1.4.23",

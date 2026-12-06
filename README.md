@@ -1,9 +1,5 @@
 # Lizzard and HTMX
 
-It looks good, but only testing will tell. The `make` of `v` gives an error on
-my `arm` system, so there maybe some "funny source" on `master` to do with
-expanding an `if` condition. The release binary does self compile though.
-
 A simple stack of `postgres`, `v`, `htmx`, and maybe some auxiliary backend
 languages such as `lua`, `python`, and others for special functions.
 
@@ -14,9 +10,17 @@ flexibility to extend the `*.js` ecosystem without relying on its syntax
 (which I don't enjoy due to a few coercion issues and ...).
 
 ```bash
-# to activate just (npm too?)
+# to install bun from npm
+npm run bun
+# add to ~/.bashrc for bash (other shells vary)
+echo 'export BUN_INSTALL="$HOME/.bun"' >> ~/.bashrc
+echo 'export PATH="$BUN_INSTALL/bin:$PATH"' >> ~/.bashrc
+# reload
+source ~/.bashrc
+# to activate just
 bun just
 # now just shows help
+just
 ```
 
 It should be noted that things can only get so far without setting a concrete
@@ -61,6 +65,7 @@ that they have little understanding of a massive context ...
     - `lua` is OK for many uses. I like it as a simple dynamic tool
   - [ ] `python` for the large module system. (AI)
 - [ ] Embed `lua` backend for some uses
+- [X] Added `lua` frontend for some uses using `wasmoon`
 - [ ] `just` launch security verify by `: auth_task` before any RPC
   - [ ] No wildcard or eval of CLI command lines EVER (generic RPC bad)
   - [ ] Some version bump automation for some `just` tasks
@@ -87,7 +92,7 @@ added in between `$$ ... $$` delimiters
 - [ ] `python` and `click` (nice CLI building) for tooling
 - [ ] `jquey`, `underscore` and `backbone` just in case needed
 - [ ] `lit` for some frontend JS options
-- [ ] `bun` tooling too for `typescript`
+- [X] `bun` tooling too for `typescript`
 
 ## All Done List
 
