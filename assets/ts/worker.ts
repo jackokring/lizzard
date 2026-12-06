@@ -1,6 +1,9 @@
 // Minimal hello-world service worker for the app shell.
 const VERSION = '1'
 
+// Avoid UMD on new builds
+import _ from '../vendor/underscore-esm-min.js'
+import { marked } from '../vendor/marked.esm.js'
 import { LuaFactory } from '../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
 const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
