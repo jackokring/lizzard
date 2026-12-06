@@ -1,7 +1,3 @@
-# Default no recipe to display help
-[default]
-default: help
-
 # Modules by <name>.just files
 mod sys
 
@@ -66,6 +62,7 @@ alias p := gacp
 # Place further notes here.
 
 # The just help for the project including a recipe list
+[default]
 help:
     @cat just.txt
     @{{ just_executable() }} --list --justfile {{ justfile() }}
