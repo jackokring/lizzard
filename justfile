@@ -1,5 +1,9 @@
 # Default no recipe to display help
+[default]
 default: help
+
+# Modules by <name>.just files
+mod sys
 
 # Avoids evaluating unused variables when that can be detemined
 set lazy
@@ -63,8 +67,8 @@ alias p := gacp
 
 # The just help for the project including a recipe list
 help:
-    @echo "Command help for just"
-    just -l
+    @cat just.txt
+    @{{ just_executable() }} --list --justfile {{ justfile() }}
 
 # bun check
 check:
