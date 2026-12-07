@@ -5,3 +5,5 @@
 main
 # compiled typescript bundled assets
 assets/js/
+# python dist
+src/lizzard/dist/

@@ -89,20 +89,21 @@ help-modules:
 
 # bun check
 check:
-    which bun && bun check assets/ts/
+    bun check assets/ts/
 
 # bun build ... && v ...
-build: check vlang
+build: check vlang pipx-uv
     bun build assets/ts/*.ts --outdir assets/js --target bun
     v main.v
+    uv build
 
 # bun run --bun --install=fallback --watch [...]
-run *args: build
+run *args:
     bun run --bun --install=fallback --watch {{ args }}
 
 # bun install [...]
 bun *args:
-    which bun && bun install {{ args }}
+    bun install {{ args }}
 
 # Remove git remote files which are in .gitignore
 unpublish:
