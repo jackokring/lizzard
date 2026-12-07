@@ -215,10 +215,13 @@ list: uv-pipx vlang
     uv pip list
     v list
 
-# Git stash pull and pop if possible
-pull: && complete
+# Git stash and pull
+reset:
     git stash
     git pull
     git stash list
+
+# Git stash pull and pop if possible
+pull: reset && complete
     git stash pop || true
     git stash list
