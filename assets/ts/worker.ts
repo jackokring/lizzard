@@ -2,7 +2,8 @@
 const VERSION = '1'
 
 // Avoid UMD on new builds
-import _ from '../vendor/underscore-esm-min.js'
+// For some reason _ needs * as _ to get nvim type completion
+import * as _ from '../vendor/underscore-esm-min.js'
 import $ from '../vendor/jquery-4.1.0.min.js'
 import { marked } from '../vendor/marked.esm.js'
 import { LuaFactory } from '../wasmoon/dist/index.js'
@@ -10,6 +11,13 @@ import { LuaFactory } from '../wasmoon/dist/index.js'
 const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
 // Create a standalone lua environment from the factory
 const lua = await factory.createEngine()
+
+// Mocha via the browser document?
+import * as chai from 'chai/index.js';
+import chaiAsPromised from 'chai-as-promised/index.js';
+chai.use(chaiAsPromised);
+const { expect } = chai;
+const should = chai.should();
 
 self.addEventListener('install', (event: ExtendableEvent) => {
   console.log('hello world from worker.js v' + VERSION)
