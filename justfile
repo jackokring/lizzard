@@ -180,7 +180,11 @@ tooling: uv-pipx vlang sync && complete
 
 # Refresh updatable online live assets
 assets:
-    cd node_modules && cp chai chai-as-promised mocha assets/
+    {{ JUST }} sys copy-test-modules
+    {{ JUST }} sys copy-vendor-js
+    {{ JUST }} sys copy-vendor-css
+    {{ JUST }} sys copy-vendor-htmx
+    # wasmoon is a whole emscripten build process of a git repo
 
 # Upgrade all tooling (not assets)
 upgrade: tooling

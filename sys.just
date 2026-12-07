@@ -14,3 +14,33 @@ DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 [private]
 proxy:
     @{{ JUST }}
+
+# Copy an npm module
+[private]
+cp-m name:
+    cd node_modules && cp {{ name }} ../assets/
+
+# Copy complete npm modules
+copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m 'mocha')
+    @echo "Copied test modules to assets"
+
+# Copy js plus map files to vendor
+[private]
+cp-v file:
+    cp node_modules/{{ file }}.js* ./assets/vendor/
+
+# Copy js plus map files to vendor
+[private]
+cp-v-css file:
+    cp node_modules/{{ file }}.css* ./assets/vendor/
+
+# Copy js files and map files
+copy-vendor-js: (cp-v 'underscore/underscore-esm') (cp-v 'jquery/dist/jquery') (cp-v 'marked/lib/marked.esm')
+    @echo "Copied vendor js assets"
+
+copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist/js/bootstrap.bundle') (cp-v 'less/dist/less')
+    @echo "Copied vendor css assets"
+
+# Copy js files and map files
+copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
+    @echo "Copied vendor htmx assets"
