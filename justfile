@@ -91,7 +91,7 @@ help-modules:
 check:
     bun check assets/ts/
 
-# bun build ... && v ...
+# bun build ... && v ... && uv build
 build: check vlang uv-pipx
     bun build assets/ts/*.ts --outdir assets/js --target bun
     v main.v
