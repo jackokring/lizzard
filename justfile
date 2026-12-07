@@ -18,7 +18,7 @@ DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
 # CLI shortcuts
 alias h := help
-alias p := gacp
+alias g := gacp
 
 ## Arguments
 # Argument names can follow the recipe name and be "" quoted on the CLI
