@@ -12,7 +12,7 @@ const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
 // Create a standalone lua environment from the factory
 const lua = await factory.createEngine()
 
-// Mocha via the browser document?
+// Mocha testing on server only
 import * as chai from 'chai/index.js';
 import chaiAsPromised from 'chai-as-promised/index.js';
 chai.use(chaiAsPromised);

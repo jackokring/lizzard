@@ -9,20 +9,24 @@
     "just": "which bun && bun install && bun just-install && (rm ./node_modules/.bin/just 2>/dev/null || true) && mv ./bin/just $BUN_INSTALL/bin"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/backbone": "^1.4.23",
     "@types/bootstrap": "^5.2.11",
     "@types/bun": "^1.4.5",
-    "@eslint/js": "^10.0.1",
+    "@types/chai": "^5.2.3",
     "@types/jquery": "^4.0.1",
     "@types/marked": "^5.0.2",
     "@types/serviceworker": "^0.0.211",
     "@types/underscore": "^1.13.0",
     "@typescript-eslint/parser": "^8.74.0",
+    "chai": "^6.3.0",
+    "chai-as-promised": "^8.0.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "just-install": "^2.0.2",
+    "mocha": "^12.0.3",
     "prettier": "^3.10.2",
     "rolldown": "^1.4.0",
     "rollup-plugin-copy": "^3.5.0",
@@ -34,9 +38,6 @@
     "typescript": "^7"
   },
   "dependencies": {
-    "chai": "^6.3.0",
-    "chai-as-promised": "^8.0.2",
-    "mocha": "^12.0.3",
     "tslib": "^2.9.1"
   }
 }

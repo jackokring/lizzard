@@ -94,7 +94,7 @@ run *args: build
 
 # bun install [...]
 bun *args:
-    bun install {{ args }}
+    which bun && bun install {{ args }}
 
 # Remove git remote files which are in .gitignore
 unpublish:
@@ -161,15 +161,25 @@ v *args: vlang
     v install {{ args }}
 
 # Synchronize packages
-sync: bun v
+sync: bun v uv-pipx
     uv sync
 
 # Install all tooling
 tooling: uv-pipx vlang sync
     @echo "No errors? Good."
 
-# Upgrade all tooling
+# Refresh updatable online live assets
+assets:
+    cd node_modules && cp chai chai-as-promised mocha assets/
+
+# Upgrade all tooling (not assets)
 upgrade: tooling
     bun upgrade
     v up
     uv self update
+
+# Update offline assets (not tooling)
+update: tooling
+    bun update
+    v upgrade
+    uv sync --upgrade
