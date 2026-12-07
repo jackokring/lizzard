@@ -13,6 +13,10 @@ pub struct App {
 
 // no parameter index() is @['/'] automatic mount
 pub fn (app &App) index() veb.Result {
+	mut prod := false
+	$if prod {
+    prod = true
+	}
 	title := 'lizzard'
 	message := 'Your new V web app is powered by veb.'
 	// this is a macro to template from /templates

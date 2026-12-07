@@ -89,11 +89,11 @@ help-modules:
 
 # bun check
 check:
-    which bun && bun check
+    which bun && bun check assets/ts/
 
 # bun build ... && v ...
 build: check vlang
-    bun build assets/ts/*.ts --outdir assets/js
+    bun build assets/ts/*.ts --outdir assets/js --target bun
     v main.v
 
 # bun run --bun --install=fallback --watch [...]
@@ -117,8 +117,8 @@ gacp message=DATE_TIME:
 
 # Install python management by pipx and uv
 uv-pipx:
-    which pipx || sudo {{ APT }} pipx && pipx ensurepath
-    which uv || pipx install uv && uv venv
+    which pipx || (sudo {{ APT }} pipx && pipx ensurepath)
+    which uv || (pipx install uv && uv venv)
 
 # uv pip install [...]
 pip *args: uv-pipx
@@ -126,7 +126,7 @@ pip *args: uv-pipx
 
 # uv run [...]
 uv *args: uv-pipx
-    uv run {{ args }}
+    uv run {{ args }} || true
 
 # Install V language compiler
 [linux]

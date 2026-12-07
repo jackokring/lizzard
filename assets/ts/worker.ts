@@ -4,7 +4,7 @@ const VERSION = '1'
 // Avoid UMD on new builds
 // For some reason _ needs * as _ to get nvim type completion
 import * as _ from '../vendor/underscore-esm-min.js'
-import $ from '../vendor/jquery-4.1.0.min.js'
+//BAD!! import $ from '../vendor/jquery-4.1.0.min.js'
 import { marked } from '../vendor/marked.esm.js'
 import { LuaFactory } from '../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
@@ -13,8 +13,8 @@ const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
 const lua = await factory.createEngine()
 
 // Mocha testing on server only
-import * as chai from 'chai/index.js';
-import chaiAsPromised from 'chai-as-promised/index.js';
+import * as chai from '../chai/index.js';
+import chaiAsPromised from '../chai-as-promised/lib/chai-as-promised.js';
 chai.use(chaiAsPromised);
 const { expect } = chai;
 const should = chai.should();

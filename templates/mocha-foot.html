@@ -1,12 +1,12 @@
-@if !$prod {
+@if !prod
 <script src="/assets/chai/chai.js"></script>
 <script src="/assets/mocha/mocha.js"></script>
 <script class="mocha-init">
   mocha.setup("bdd");
   mocha.checkLeaks();
 </script>
-@include mocha-tests
+@include 'mocha-tests'
 <script class="mocha-exec">
   mocha.run();
 </script>
-}
+@endif
