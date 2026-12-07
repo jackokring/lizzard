@@ -209,7 +209,7 @@ pull: && complete
     git stash
     git pull
     git stash list
-    git stash pop
+    git stash pop || true
     git stash list
 
 
