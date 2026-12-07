@@ -153,7 +153,7 @@ vlang:
 
     download `latest` $arch
 
-# Run main V binary
+# Run main V binary ./main [...]
 main *args: build
     ./main {{ args }}
 
