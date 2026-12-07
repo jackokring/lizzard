@@ -11,8 +11,7 @@ set dotenv-load
 # Use an npm binary as an option
 export PATH := "./node_modules/.bin:" + env('PATH')
 # Variables
-JUST := (just_executable() + " -f " + module_file())
-MOD := ("just -f " + module_file())
+JUST := just_executable()
 APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
 DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
@@ -73,12 +72,20 @@ alias g := gacp
 
 # The just help for the project including a recipe list
 [default]
-help:
+help: && help-modules
     @cat just.txt
-    @echo "In module: {{ MOD }}"
     @echo "{{ DATE_TIME }}"
+    @echo "Command: just ..."
     @{{ JUST }} -l
-    @{{ JUST }} sys
+
+# Help for modules
+[private]
+help-modules:
+    #!/usr/bin/env bash
+    for i in *.just; do
+      echo "Command: just ${i%.*} ..."
+      {{ JUST }} -l -f "$i"
+    done
 
 # bun check
 check:
