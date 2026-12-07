@@ -109,8 +109,8 @@ gacp message=DATE_TIME:
 
 # Install python management by pipx and uv
 uv-pipx:
-    which pipx || sudo {{ APT }} pipx || pipx ensurepath
-    which uv || pipx install uv
+    which pipx || sudo {{ APT }} pipx && pipx ensurepath
+    which uv || pipx install uv && uv venv
 
 # uv pip install [...]
 pip *args: uv-pipx
