@@ -78,6 +78,7 @@ help:
     @echo "In module: {{ MOD }}"
     @echo "{{ DATE_TIME }}"
     @{{ JUST }} -l
+    @{{ JUST }} sys
 
 # bun check
 check:
@@ -211,5 +212,3 @@ pull: && complete
     git stash list
     git stash pop || true
     git stash list
-
-

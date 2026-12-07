@@ -10,7 +10,5 @@ DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 # The just help for the sys module including a recipe list
 [default]
 help:
-    @cat just.txt
     @echo "In module: {{ MOD }}"
-    @echo "{{ DATE_TIME }}"
     @{{ JUST }} -l
