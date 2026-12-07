@@ -203,3 +203,13 @@ list: uv-pipx vlang
     which bun && bun list
     uv pip list
     v list
+
+# Git stash pull and pop if possible
+pull: && complete
+    git stash
+    git pull
+    git stash list
+    git stash pop
+    git stash list
+
+
