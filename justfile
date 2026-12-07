@@ -92,7 +92,7 @@ check:
     bun check assets/ts/
 
 # bun build ... && v ...
-build: check vlang pipx-uv
+build: check vlang uv-pipx
     bun build assets/ts/*.ts --outdir assets/js --target bun
     v main.v
     uv build
@@ -117,6 +117,7 @@ gacp message=DATE_TIME:
     git push
 
 # Install python management by pipx and uv
+[private]
 uv-pipx:
     which pipx || (sudo {{ APT }} pipx && pipx ensurepath)
     which uv || (pipx install uv && uv venv)
@@ -131,6 +132,7 @@ uv *args: uv-pipx
 
 # Install V language compiler
 [linux]
+[private]
 vlang:
     #!/usr/bin/env bash
     arch=$(uname -m)
@@ -174,7 +176,7 @@ sync: bun v uv-pipx
     uv sync
 
 # Install all tooling
-tooling: uv-pipx vlang sync
+tooling: uv-pipx vlang sync && complete
     @echo "No errors? Good."
 
 # Refresh updatable online live assets
@@ -209,7 +211,7 @@ complete:
 
 # List all modules from all sources
 list: uv-pipx vlang
-    which bun && bun list
+    bun list
     uv pip list
     v list
 
