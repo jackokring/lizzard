@@ -7,7 +7,6 @@
 	<title>@title</title>
 	<link rel='stylesheet/css' type='text/css' href='/assets/vendor/bootstrap.min.css'>
 	<link rel='stylesheet/less' type='text/css' href='/assets/less/main.less'>
-  <link rel="stylesheet" href="/assets/mocha/mocha.css" />
   <link rel="manifest" href="/assets/manifest.json" />
 	<script src='/assets/vendor/less.js'></script>
 	<script src='/assets/vendor/htmx.min.js'></script>
@@ -19,13 +18,16 @@
 			navigator.serviceWorker.register('/assets/js/worker.js')
 		}
 	</script>
+@include mocha-head
 </head>
 <body>
+@include mocha-div
 	<main class='card'>
 		<p class='eyebrow'>veb starter</p>
 		<h1>@title</h1>
 		<p>@message</p>
 		<p class='hint'>Try <code>GET /api</code> for a plain-text response.</p>
 	</main>
+@include mocha-foot
 </body>
 </html>

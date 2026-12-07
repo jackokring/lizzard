@@ -183,3 +183,23 @@ update: tooling
     bun update
     v upgrade
     uv sync --upgrade
+
+# Build browser test include mocha-tests.html
+tests-ui: check
+    #!/user/bin/env bash
+    bun build assets/ts/tests/*.ts --outdir assets/js/tests/
+    echo "" > templates/mocha-tests.html
+    for i in assets/js/tests/*.js; do
+      echo "<script src='/${i}' type='module'></script>" >> templates/mocha-tests.html
+    done
+
+# Install bash shell completions
+complete:
+    mkdir -p ~/.local/share/bash-completion/completions
+    {{ just_executable() }} --completions bash > ~/.local/share/bash-completion/completions/just
+
+# List all modules from all sources
+list: uv-pipx vlang
+    which bun && bun list
+    uv pip list
+    v list
