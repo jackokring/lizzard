@@ -111,7 +111,6 @@ unpublish:
 
 # Git add commit push with date if no ["message"]
 gacp message=DATE_TIME:
-    #!/usr/bin/env bash
     git add .
     git commit -m "{{ message }}"
     git push
@@ -216,7 +215,7 @@ list: uv-pipx vlang
     v list
 
 # Git stash and pull
-reset:
+reset: && complete
     git stash
     git pull
     git stash list

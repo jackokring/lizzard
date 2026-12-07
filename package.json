@@ -28,9 +28,6 @@
     "just-install": "^2.0.2",
     "mocha": "^12.0.3",
     "prettier": "^3.10.2",
-    "rolldown": "^1.4.0",
-    "rollup-plugin-copy": "^3.5.0",
-    "rollup-plugin-ignore": "^1.0.10",
     "ts-lit-plugin": "^2.0.2",
     "typescript-eslint": "^8.74.0"
   },
@@ -40,6 +37,11 @@
   "dependencies": {
     "@types/chai-as-promised": "^8.0.2",
     "@types/mocha": "^10.0.10",
-    "tslib": "^2.9.1"
+    "backbone": "^1.6.1",
+    "bootstrap": "v5.3.9",
+    "jquery": "^4.1.0",
+    "marked": "^18.4.0",
+    "tslib": "^2.9.1",
+    "underscore": "^1.13.8"
   }
 }
