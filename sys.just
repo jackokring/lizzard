@@ -18,9 +18,9 @@ proxy:
 # Copy an npm module
 [private]
 cp-m name:
-    cd node_modules && cp {{ name }} ../assets/
+    cd node_modules && cp -r {{ name }} ../assets/
 
-# Copy complete npm modules
+# Copy complete npm testing modules
 copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m 'mocha')
     @echo "Copied test modules to assets"
 
@@ -34,13 +34,14 @@ cp-v file:
 cp-v-css file:
     cp node_modules/{{ file }}.css* ./assets/vendor/
 
-# Copy js files and map files
+# Copy general js files and map files
 copy-vendor-js: (cp-v 'underscore/underscore-esm') (cp-v 'jquery/dist/jquery') (cp-v 'marked/lib/marked.esm')
     @echo "Copied vendor js assets"
 
+# Copy css specific js, css
 copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist/js/bootstrap.bundle') (cp-v 'less/dist/less')
     @echo "Copied vendor css assets"
 
-# Copy js files and map files
+# Copy js files and map files for htmx
 copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
     @echo "Copied vendor htmx assets"
