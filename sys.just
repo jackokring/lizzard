@@ -26,6 +26,11 @@ copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m 'mocha')
 
 # Copy js plus map files to vendor
 [private]
+cp-b file:
+    cp node_modules/{{ file }}.js* ./build-js/
+
+# Copy js plus map files to vendor
+[private]
 cp-v file:
     cp node_modules/{{ file }}.js* ./assets/vendor/
 
@@ -34,9 +39,9 @@ cp-v file:
 cp-v-css file:
     cp node_modules/{{ file }}.css* ./assets/vendor/
 
-# Copy general js files and map files
-copy-vendor-js: (cp-v 'underscore/underscore-esm') (cp-v 'jquery/dist/jquery') (cp-v 'marked/lib/marked.esm') (cp-v 'backbone/backbone')
-    @echo "Copied vendor js assets"
+# Copy build js files which don't have to be served
+copy-build-js: (cp-b 'marked/lib/marked.esm') (cp-b 'jquery/dist/jquery') (cp-b 'underscore/underscore-esm') (cp-b 'backbone/backbone')
+    @echo "Copied build js (tree location)"
 
 # Copy css specific js, css
 copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist/js/bootstrap.bundle') (cp-v 'less/dist/less')

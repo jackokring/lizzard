@@ -89,14 +89,14 @@ help-modules:
 
 # bun check
 check:
-    bun check assets/ts/
+    bun check assets/back-ts/ assets/front-ts
 
 # bun build ... && v ... && uv build
 build: check vlang uv-pipx
-    # pure front end module js build
-    bun build assets/front-ts/*.ts --outdir assets/js --target browser
     # back end and also some webworker no DOM things
-    bun build assets/back-ts/*.ts --outdir assets/js --target bun
+    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
+    # pure front end module js build
+    bun build assets/front-ts/*.ts --outdir assets/front-js --target browser
     v main.v
     uv build
 
@@ -184,7 +184,7 @@ tooling: uv-pipx vlang sync && complete
 # Refresh updatable online live assets
 assets:
     {{ JUST }} sys copy-test-modules
-    {{ JUST }} sys copy-vendor-js
+    {{ JUST }} sys copy-build-js
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
     # wasmoon is a whole emscripten build process of a git repo

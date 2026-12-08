@@ -1,8 +1,8 @@
 import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
-import { marked } from '../vendor/marked.esm.js'
-import * as $ from '../vendor/jquery.js'
-import * as _ from '../vendor/underscore.js'
-import * as Backbone from '../vendor/backbone.js'
+import * as $ from '../../build-js/jquery.js'
+import * as _ from '../../build-js/underscore.js'
+import * as Backbone from '../../build-js/backbone.js'
+import { marked } from '../../build-js/build-js/marked.esm.js'
 

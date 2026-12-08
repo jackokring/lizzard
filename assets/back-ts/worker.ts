@@ -3,8 +3,9 @@ const VERSION = '1'
 
 // Avoid UMD on new builds
 // For some reason _ needs * as _ to get nvim type completion
-import * as _ from '../vendor/underscore-esm.js'
-import { marked } from '../vendor/marked.esm.js'
+import * as _ from '../../build-js/underscore-esm.js'
+import * as Backbone from '../../build-js/backbone.js'
+import { marked } from '../../build-js/marked.esm.js'
 import { LuaFactory } from '../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
 const factory = new LuaFactory('../wasmoon/dist/glue.wasm')

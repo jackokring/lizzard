@@ -11,11 +11,11 @@
 	<script src='/assets/vendor/less.js'></script>
 	<script src='/assets/vendor/htmx.js'></script>
 	<script src='/assets/vendor/bootstrap.bundle.js'></script>
-  <script type="module" src='/assets/js/lit-code.js'></script>
+  <script type="module" src='/assets/front-js/lit-code.js'></script>
 	<script>
     // load PWA worker
 		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/assets/js/worker.js')
+			navigator.serviceWorker.register('/assets/back-js/worker.js')
 		}
 	</script>
 @include 'mocha-head'
