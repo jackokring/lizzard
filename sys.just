@@ -35,7 +35,7 @@ cp-v-css file:
     cp node_modules/{{ file }}.css* ./assets/vendor/
 
 # Copy general js files and map files
-copy-vendor-js: (cp-v 'underscore/underscore-esm') (cp-v 'jquery/dist/jquery') (cp-v 'marked/lib/marked.esm')
+copy-vendor-js: (cp-v 'underscore/underscore-esm') (cp-v 'jquery/dist/jquery') (cp-v 'marked/lib/marked.esm') (cp-v 'backbone/backbone')
     @echo "Copied vendor js assets"
 
 # Copy css specific js, css

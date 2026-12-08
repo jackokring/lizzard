@@ -93,7 +93,10 @@ check:
 
 # bun build ... && v ... && uv build
 build: check vlang uv-pipx
-    bun build assets/ts/*.ts --outdir assets/js --target bun
+    # pure front end module js build
+    bun build assets/front-ts/*.ts --outdir assets/js --target browser
+    # back end and also some webworker no DOM things
+    bun build assets/back-ts/*.ts --outdir assets/js --target bun
     v main.v
     uv build
 
