@@ -1,1 +1,4 @@
-import { LitElement, html } from './lit-all.min.js';
+import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+
+
