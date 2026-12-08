@@ -89,7 +89,7 @@ help-modules:
 
 # bun check
 check:
-    bun check assets/back-ts/ assets/front-ts
+    bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v ... && uv build
 build: check vlang uv-pipx
@@ -97,6 +97,8 @@ build: check vlang uv-pipx
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
     # pure front end module js build
     bun build assets/front-ts/*.ts --outdir assets/front-js --target browser
+    # pure front end tests js build
+    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     v main.v
     uv build
 
@@ -204,9 +206,9 @@ update: tooling
 # Build browser test include mocha-tests.html
 tests-ui: check
     #!/user/bin/env bash
-    bun build assets/ts/tests/*.ts --outdir assets/js/tests/
+    bun build assets/tests-ts/*.ts --outdir assets/tests-js/
     echo "" > templates/mocha-tests.html
-    for i in assets/js/tests/*.js; do
+    for i in assets/tests-js/*.js; do
       echo "<script src='/${i}' type='module'></script>" >> templates/mocha-tests.html
     done
 

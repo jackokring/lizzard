@@ -4,7 +4,8 @@
 
 A backend V (vlang) + frontend htmx progressive web app backed by PostgreSQL.
 The server renders HTML and JSON; the client uses htmx for fragment swaps and
-a service worker for offline app-shell caching.
+a service worker for offline app-shell caching. `lit` is available for
+components in web pages.
 
 <!-- TODO: one paragraph on what the product/app actually does, and who uses it. -->
 
@@ -15,22 +16,23 @@ a service worker for offline app-shell caching.
 - **HTTP layer:** veb module, static pages in `assets/`, templates in `templates/`
 - **Database:** PostgreSQL via the builtin V ORM driver
 - **ORM / migrations:** V builtin ORM
-- **Frontend:** server-rendered HTML, htmx
-- **PWA:** `assets/worker.ts` (hello-world service worker). `assets/manifest.webmanifest`
+- **Frontend:** server-rendered HTML, `htmx` and `lit`
+- **PWA:** `assets/back-ts/worker.ts` (service worker). `assets/manifest.webmanifest`
   and PNG icons in `assets/icons/` are planned.
 - **Client JS:** vendored `assets/htmx.min.js` and `assets/less.js`, loaded by
   `templates/index.html`
-- **CSS:** `assets/main.less`, compiled in the browser by `assets/less.js`
+- **CSS:** `assets/less/main.less`, compiled in the browser
+  by `assets/vendor/less.js` with `bootstrap` version 5 available.
 
 <!-- TODO: add anything else as it lands (auth, queues, hosting, CI...). -->
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `v install` | Install dependencies |
-| `v run main.v` | Dev server |
-| `v main.v` | Build binary |
+| Command          | Purpose                             |
+| ---------------- | ----------------------------------- |
+| `v install`      | Install dependencies                |
+| `v run main.v`   | Dev server                          |
+| `v main.v`       | Build binary                        |
 | `v -prod main.v` | Production build with optimizations |
 
 <!-- TODO: add typecheck / lint / test / DB migration commands once scripts exist. -->

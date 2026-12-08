@@ -36,6 +36,9 @@ fn main() {
 	app.static_mime_types['.less'] = 'text/css'
 	// loadtime scan of static directory
 	app.handle_static('assets', false)!
+	$if !prod {
+		app.handle_static('mocha', false)!
+	}
 	// on bun port default
 	veb.run[App, Context](mut app, 4200)
 }

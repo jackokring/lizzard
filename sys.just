@@ -20,9 +20,14 @@ proxy:
 cp-m name:
     cd node_modules && cp -r {{ name }} ../assets/
 
+# Copy an npm module to the project root
+[private]
+cp-m-root name:
+    cd node_modules && cp -r {{ name }} ../
+
 # Copy complete npm testing modules
-copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m 'mocha')
-    @echo "Copied test modules to assets"
+copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m-root 'mocha')
+    @echo "Copied test modules to assets and root"
 
 # Copy js plus map files to vendor
 [private]
