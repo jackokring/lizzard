@@ -100,9 +100,7 @@ build: check vlang uv-pipx
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     # wasm.v build to wasm (DISABLED, UNSTABLE!) -o outfile option
-    ### v -b wasm -os browser wasm.v/test.wasm.v || true
-    ### v -b js -os browser wasm.v/test.js.v || true
-    ### v -cc emcc -os wasm32_emscripten -cflags '-sSINGLE_FILE=1' wasm.v/test.wasm.v -o wasm.v/test.js || true
+    {{ JUST }} sys wasm-build-js
     # main server
     v main.v
     # python package
@@ -129,8 +127,8 @@ gacp message=DATE_TIME:
 # Install python management by pipx and uv
 [private]
 uv-pipx:
-    which pipx || (sudo {{ APT }} pipx && pipx ensurepath)
-    which uv || (pipx install uv && uv venv)
+    which pipx || (sudo {{ APT }} pipx && pipx ensurepath) || echo "You've got no pipx for python"
+    which uv || (pipx install uv && uv venv) || echo "You've got no uv for python"
 
 # uv pip install [...]
 pip *args: uv-pipx
@@ -192,10 +190,8 @@ tooling: uv-pipx vlang sync && complete
 # Refresh updatable online live assets
 assets:
     {{ JUST }} sys copy-test-modules
-    # some node_modules assets used in imports in ESM ts scripts for .d.ts files
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
-    # wasmoon is a whole emscripten build process of a git repo
     {{ JUST }} sys copy-wasmoon
 
 # Upgrade all tooling (not assets)

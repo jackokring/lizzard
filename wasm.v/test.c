@@ -1,7 +1,10 @@
 // V comptime_definitions:
 // V compile time defines by -d or -define flags:
-//     All custom defines      : skip_fastc,skip_arm64,skip_amd64,skip_x64,skip_wasm,skip_ssa,skip_eval,v3_c_extern_declarations
-//     Turned ON custom defines: skip_fastc,skip_arm64,skip_amd64,skip_x64,skip_wasm,skip_ssa,skip_eval,v3_c_extern_declarations
+//     All custom defines      : gcboehm,gcboehm_full,gcboehm_opt,skip_fastc,skip_arm64,skip_amd64,skip_x64,skip_wasm,skip_ssa,skip_eval,v3_c_extern_declarations
+//     Turned ON custom defines: gcboehm,gcboehm_full,gcboehm_opt,skip_fastc,skip_arm64,skip_amd64,skip_x64,skip_wasm,skip_ssa,skip_eval,v3_c_extern_declarations
+#define CUSTOM_DEFINE_gcboehm
+#define CUSTOM_DEFINE_gcboehm_full
+#define CUSTOM_DEFINE_gcboehm_opt
 #define CUSTOM_DEFINE_skip_fastc
 #define CUSTOM_DEFINE_skip_arm64
 #define CUSTOM_DEFINE_skip_amd64
@@ -12,7 +15,7 @@
 #define CUSTOM_DEFINE_v3_c_extern_declarations
 
 #ifndef V_THREAD_STACK_SIZE
-#define V_THREAD_STACK_SIZE 2097152
+#define V_THREAD_STACK_SIZE 8388608
 #endif
 #if defined(_WIN32)
 #ifndef UNICODE
@@ -25,26 +28,45 @@
 #if defined(_WIN32) && !defined(WIN32_FULL) && !defined(WIN32_LEAN_AND_MEAN)
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <stdint.h>
-#include <stddef.h>
-typedef int8_t i8;
-typedef int16_t i16;
-typedef int32_t i32;
-typedef int64_t i64;
-typedef uint8_t u8;
-typedef uint8_t byte;
-typedef uint16_t u16;
-typedef uint32_t u32;
-typedef uint64_t u64;
+typedef signed char i8;
+typedef short i16;
+typedef int i32;
+typedef long long i64;
+typedef unsigned char u8;
+typedef unsigned char byte;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
 static inline i64 __v_pow_i64(i64 base, i64 exponent) { if (exponent < 0) { if (base == 0) return -1; if (base != 1 && base != -1) return 0; return (exponent & 1) != 0 ? base : 1; } i64 value = 1; i64 power = base; for (; exponent > 0; exponent >>= 1) { if ((exponent & 1) != 0) value *= power; power *= power; } return value; }
 static inline u64 __v_pow_u64(u64 base, i64 exponent) { if (exponent < 0) { if (base == 0) return (u64)-1; return base == 1 ? 1 : 0; } u64 value = 1; u64 power = base; for (; exponent > 0; exponent >>= 1) { if ((exponent & 1) != 0) value *= power; power *= power; } return value; }
 static inline u64 _v_f64_to_u64(double x) { if (!(x >= 0.0)) return 0; if (x >= 18446744073709551616.0) return (u64)-1; return (u64)x; }
-typedef i32 __v_int;
+#ifdef _MSC_VER
+#ifdef _WIN64
+typedef unsigned __int64 size_t;
+typedef __int64 ptrdiff_t;
+typedef unsigned __int64 uintptr_t;
+typedef __int64 intptr_t;
+#else
+typedef unsigned int size_t;
+typedef int ptrdiff_t;
+typedef unsigned int uintptr_t;
+typedef int intptr_t;
+#endif
+#else
+typedef __SIZE_TYPE__ size_t;
+typedef __PTRDIFF_TYPE__ ptrdiff_t;
+typedef __UINTPTR_TYPE__ uintptr_t;
+typedef __INTPTR_TYPE__ intptr_t;
+#endif
+typedef i64 __v_int;
 typedef size_t __v_uint;
 typedef ptrdiff_t isize;
 typedef size_t usize;
 #ifdef __TINYC__
 void* alloca(size_t);
+#endif
+#if !defined(_TIME_T) && !defined(_TIME_T_DEFINED) && !defined(__time_t_defined) && !defined(_BSD_TIME_T_DEFINED_) && !defined(_TIME_T_DECLARED)
+typedef long long time_t;
 #endif
 #if !defined(__cplusplus) && (!defined(__STDC_VERSION__) || __STDC_VERSION__ <= 201710L)
 #ifndef __bool_true_false_are_defined
@@ -830,23 +852,219 @@ typedef struct sync__Channel* chan;
 #define _Atomic volatile
 #define __alignof__(x) __alignof(x)
 #endif
-typedef char* charptr;
-typedef unsigned char* byteptr;
+#if !defined(__V_HEADERLESS_STDINT_H) && !defined(_STDINT_H) && !defined(_STDINT_H_) && !defined(_STDINT) && !defined(_STDINT_H_INCLUDED) && !defined(_GCC_STDINT_H) && !defined(_MSC_STDINT_H_)
+#define __V_HEADERLESS_STDINT_H
+typedef signed char int8_t;
+typedef short int16_t;
+typedef int int32_t;
+typedef long long int64_t;
+typedef unsigned char uint8_t;
+typedef unsigned short uint16_t;
+typedef unsigned int uint32_t;
+typedef unsigned long long uint64_t;
+#ifndef _INTMAX_T
+#define _INTMAX_T
+#if defined(__APPLE__) && defined(__LP64__)
+typedef long intmax_t;
+#else
+typedef long long intmax_t;
+#endif
+#endif
+#ifndef _UINTMAX_T
+#define _UINTMAX_T
+#if defined(__APPLE__) && defined(__LP64__)
+typedef unsigned long uintmax_t;
+#else
+typedef unsigned long long uintmax_t;
+#endif
+#endif
+#ifndef INTMAX_MAX
+#define INTMAX_MAX 9223372036854775807LL
+#endif
+#ifndef UINTMAX_MAX
+#define UINTMAX_MAX 18446744073709551615ULL
+#endif
+#ifndef INT8_MIN
+#define INT8_MIN (-128)
+#endif
+#ifndef INT16_MIN
+#define INT16_MIN (-32767 - 1)
+#endif
+#ifndef INT32_MIN
+#define INT32_MIN (-2147483647 - 1)
+#endif
+#ifndef INT64_MIN
+#define INT64_MIN (-9223372036854775807LL - 1)
+#endif
+#ifndef INT8_MAX
+#define INT8_MAX 127
+#endif
+#ifndef INT16_MAX
+#define INT16_MAX 32767
+#endif
+#ifndef INT32_MAX
+#define INT32_MAX 2147483647
+#endif
+#ifndef INT64_MAX
+#define INT64_MAX 9223372036854775807LL
+#endif
+#ifndef UINT8_MAX
+#define UINT8_MAX 255U
+#endif
+#ifndef UINT16_MAX
+#define UINT16_MAX 65535U
+#endif
+#ifndef UINT32_MAX
+#define UINT32_MAX 4294967295U
+#endif
+#ifndef UINT64_MAX
+#define UINT64_MAX 18446744073709551615ULL
+#endif
+#ifndef INT32_C
+#define INT32_C(c) c
+#endif
+#ifndef UINT32_C
+#define UINT32_C(c) c ## U
+#endif
+#ifndef INT64_C
+#define INT64_C(c) c ## LL
+#endif
+#ifndef UINT64_C
+#define UINT64_C(c) c ## ULL
+#endif
+#endif
+#ifndef NULL
+#define NULL ((void*)0)
+#endif
+#ifndef offsetof
+#if defined(_MSC_VER) && !defined(__clang__)
+#define offsetof(type, member) ((size_t)&(((type*)0)->member))
+#else
+#define offsetof(type, member) __builtin_offsetof(type, member)
+#endif
+#endif
+#ifndef UINTPTR_MAX
+#if defined(__LP64__) || defined(_WIN64)
+#define UINTPTR_MAX 18446744073709551615ULL
+#else
+#define UINTPTR_MAX 4294967295U
+#endif
+#endif
+#ifndef EOF
+#define EOF (-1)
+#endif
+#ifndef RAND_MAX
+#ifdef _WIN32
+#define RAND_MAX 32767
+#else
+#define RAND_MAX 2147483647
+#endif
+#endif
+#ifndef FLT_EPSILON
+#define FLT_EPSILON 1.19209290e-7F
+#endif
+#ifndef DBL_EPSILON
+#define DBL_EPSILON 2.2204460492503131e-16
+#endif
+#ifndef FLT_MAX
+#ifdef __FLT_MAX__
+#define FLT_MAX __FLT_MAX__
+#else
+#define FLT_MAX 3.4028234663852886e+38F
+#endif
+#endif
+#ifndef DBL_MAX
+#ifdef __DBL_MAX__
+#define DBL_MAX __DBL_MAX__
+#else
+#define DBL_MAX 1.7976931348623158e+308
+#endif
+#endif
+#ifndef SEEK_SET
+#define SEEK_SET 0
+#endif
+#ifndef SEEK_CUR
+#define SEEK_CUR 1
+#endif
+#ifndef SEEK_END
+#define SEEK_END 2
+#endif
+#ifndef _IOFBF
+#define _IOFBF 0
+#endif
+#ifndef _IOLBF
+#define _IOLBF 1
+#endif
+#ifndef _IONBF
+#define _IONBF 2
+#endif
 typedef int (*qsort_callback_func)(const void*, const void*);
-#ifndef VCALLCONV
-#define VCALLCONV(x)
+#ifndef WINAPI
+#if defined(_WIN32) && (defined(__i386__) || defined(_M_IX86))
+#define WINAPI __stdcall
+#else
+#define WINAPI
 #endif
-#if defined(__linux__) && !defined(__ANDROID__)
-#include <features.h>
 #endif
-#ifdef sprintf
-#undef sprintf
+#ifdef _WIN32
+#if !defined(_WINDEF_) && !defined(_MINWINDEF_)
+typedef u32 DWORD;
+typedef int BOOL;
+typedef void* HANDLE;
 #endif
-#ifdef snprintf
-#undef snprintf
+#define ERROR_INSUFFICIENT_BUFFER 122
+int _close(int);
+void _exit(int);
+#define close _close
+#ifdef _MSC_VER
+unsigned char _BitScanForward(unsigned long*, unsigned long);
+unsigned char _BitScanForward64(unsigned long*, u64);
+unsigned char _BitScanReverse(unsigned long*, unsigned long);
+unsigned char _BitScanReverse64(unsigned long*, u64);
 #endif
-#ifdef vsnprintf
-#undef vsnprintf
+#if !defined(_SECURITY_ATTRIBUTES_DEFINED) && !defined(_SECURITY_ATTRIBUTES)
+#define _SECURITY_ATTRIBUTES_DEFINED
+typedef struct SECURITY_ATTRIBUTES { DWORD nLength; void* lpSecurityDescriptor; BOOL bInheritHandle; } SECURITY_ATTRIBUTES;
+#endif
+#if !defined(_OVERLAPPED_) && !defined(_OVERLAPPED_DECLARED)
+#define _OVERLAPPED_DECLARED
+typedef struct OVERLAPPED { uintptr_t Internal; uintptr_t InternalHigh; union { struct { DWORD Offset; DWORD OffsetHigh; }; void* Pointer; }; HANDLE hEvent; } OVERLAPPED;
+#endif
+#endif
+#ifdef _WIN32
+#define SRWLOCK_INIT { 0 }
+#define FILE_ATTRIBUTE_READONLY 0x00000001U
+#define FILE_WRITE_ATTRIBUTES 0x00000100U
+#define FILE_FLAG_BACKUP_SEMANTICS 0x02000000U
+#define ERROR_INVALID_PARAMETER 87
+#define ERROR_INSUFFICIENT_BUFFER 122
+typedef union ULARGE_INTEGER { struct { u32 LowPart; u32 HighPart; }; u64 QuadPart; } ULARGE_INTEGER;
+typedef struct _FILETIME { u32 dwLowDateTime; u32 dwHighDateTime; } FILETIME;
+typedef struct _SYSTEM_INFO { union { u32 dwOemId; struct { u16 wProcessorArchitecture; u16 wReserved; }; }; u32 dwPageSize; void* lpMinimumApplicationAddress; void* lpMaximumApplicationAddress; uintptr_t dwActiveProcessorMask; u32 dwNumberOfProcessors; u32 dwProcessorType; u32 dwAllocationGranularity; u16 wProcessorLevel; u16 wProcessorRevision; } SYSTEM_INFO;
+typedef struct _MEMORYSTATUS { u32 dwLength; u32 dwMemoryLoad; size_t dwTotalPhys; size_t dwAvailPhys; size_t dwTotalPageFile; size_t dwAvailPageFile; size_t dwTotalVirtual; size_t dwAvailVirtual; } MEMORYSTATUS;
+typedef struct _MEMORY_BASIC_INFORMATION { void* BaseAddress; void* AllocationBase; u32 AllocationProtect;
+#ifdef _WIN64
+u16 PartitionId;
+#endif
+size_t RegionSize; u32 State; u32 Protect; u32 Type; } MEMORY_BASIC_INFORMATION;
+typedef struct PROCESS_MEMORY_COUNTERS { u32 cb; u32 PageFaultCount; size_t PeakWorkingSetSize; size_t WorkingSetSize; size_t QuotaPeakPagedPoolUsage; size_t QuotaPagedPoolUsage; size_t QuotaPeakNonPagedPoolUsage; size_t QuotaNonPagedPoolUsage; size_t PagefileUsage; size_t PeakPagefileUsage; } PROCESS_MEMORY_COUNTERS;
+#ifdef _WIN64
+typedef unsigned long long __v_windows_size_t;
+#else
+typedef unsigned long __v_windows_size_t;
+#endif
+HANDLE WINAPI CreateThread(SECURITY_ATTRIBUTES*, __v_windows_size_t, DWORD (WINAPI *)(void*), void*, DWORD, DWORD*);
+#endif
+#if !defined(__FILE_defined) && !defined(_FILE_DEFINED) && !defined(_FILEDEFED) && !defined(__DEFINED_FILE) && !defined(_FILE_DECLARED) && !defined(__FILE_DECLARED)
+typedef struct FILE FILE;
+#endif
+typedef struct DIR DIR;
+#if !defined(_SSIZE_T) && !defined(_SSIZE_T_DEFINED) && !defined(__ssize_t_defined) && !defined(_SSIZE_T_DECLARED)
+typedef intptr_t ssize_t;
+#endif
+extern char** environ;
+#ifdef memset
+#undef memset
 #endif
 #ifdef memcpy
 #undef memcpy
@@ -854,581 +1072,246 @@ typedef int (*qsort_callback_func)(const void*, const void*);
 #ifdef memmove
 #undef memmove
 #endif
-#ifdef memset
-#undef memset
+#ifdef memcmp
+#undef memcmp
 #endif
-// GCC-compatible compilers also define __GNUC__, so keep V's discriminator
-// in sync with the compiler that will consume a portable generated C file.
-#if defined(__GNUC__) && !defined(__TINYC__) && !defined(__cplusplus) && !defined(__clang__)
-	#define __V_GCC__
+#ifdef strlen
+#undef strlen
 #endif
-// c_headers
-typedef int (*qsort_callback_func)(const void*, const void*);
-#if defined(_MSC_VER) && !defined(__clang__)
-	#define V_CRT_LINKAGE __declspec(dllimport)
-	#define V_CRT_CALL VCALLCONV(cdecl)
-#else
-	#define V_CRT_LINKAGE
-	#define V_CRT_CALL
+#ifdef strcmp
+#undef strcmp
 #endif
-#if (defined(__MINGW32__) || defined(__MINGW64__)) && defined(__V_GCC__)
-	#define V_CRT_STDIO_LINKAGE __attribute__((dllimport))
-#else
-	#define V_CRT_STDIO_LINKAGE V_CRT_LINKAGE
+#ifdef strncmp
+#undef strncmp
 #endif
-#if (defined(_MSC_VER) && !defined(__clang__)) || defined(__cplusplus)
-// Under C++ (g++/clang++), let libc declare FILE/stdio/string/stdlib to keep
-// noexcept specifiers consistent — the manual extern "C" prototypes below
-// would otherwise conflict with system headers under -std=c++NN.
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#ifndef va_copy
-	#define va_copy(dest, src) ((dest) = (src))
-#endif
-#ifndef _TRUNCATE
-	#define _TRUNCATE ((size_t)-1)
-#endif
-#elif defined(__vinix__) && defined(__STDC_HOSTED__) && __STDC_HOSTED__
-// Hosted Vinix utilities use the selected C compiler's libc. Let its headers
-// declare FILE, the streams and libc functions; the freestanding ABI is below.
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#elif defined(__NetBSD__)
-// NetBSD exposes stdin/stdout/stderr as macros into a single `__sF[3]`
-// array whose element size (sizeof(FILE)) depends on the platform and libc
-// version, so we cannot forward-declare them. The FreeBSD-style
-// `__stdinp/__stdoutp/__stderrp` symbols also do not exist on NetBSD (see
-// vlang/v#27190). Defer to the system headers for FILE, the stdio streams,
-// and the libc prototypes that would otherwise clash with the
-// `__restrict`-qualified declarations in NetBSD libc.
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#elif defined(__sun)
-// Solaris and illumos give FILE the libc-private opaque `struct __FILE` and
-// expose the standard streams as macros over the libc-private `__iob` array,
-// and the system headers reach <stdio.h> on their own (Solaris <math.h>
-// pulls <floatingpoint.h>), so defer to them for FILE, the streams and the
-// libc prototypes — the same shape the NetBSD branch takes. The one
-// declaration after the includes only fills what the headers may guard out
-// (getline sits behind XPG guards); it is compatible with the real
-// prototype when the header declares it.
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-// Mesa's Solaris gl.h predates the glvnd-era behavior of pulling glext.h in
-// under GL_GLEXT_PROTOTYPES, and sokol_gfx.h asks the GL 1.1 core for GL 3
-// entry points, so bring the extension prototypes in here, ahead of every
-// user of them. Compilers without __has_include include unconditionally, as
-// before; on systems without GL headers, non-graphics programs then build,
-// and graphics programs fail at sokol's own include, where the missing
-// dependency belongs.
-#if defined(__has_include)
-#  if __has_include(<GL/gl.h>)
-#    define GL_GLEXT_PROTOTYPES
-#    include <GL/gl.h>
-#    include <GL/glext.h>
-#  endif
-#else
-#  define GL_GLEXT_PROTOTYPES
-#  include <GL/gl.h>
-#  include <GL/glext.h>
-#endif
-V_CRT_LINKAGE isize V_CRT_CALL getline(char **lineptr, size_t *n, FILE *stream);
-#elif defined(__TINYC__) && (defined(__FreeBSD__) || defined(__OpenBSD__))
-// TinyCC reports a hard redefinition error if system OpenSSL pulls in
-// <stdarg.h> after V has provided its own va_start macro. Include it first,
-// but keep V manual FILE declarations on these BSD libc variants.
-#include <stdarg.h>
-#if defined(__FreeBSD__)
-typedef struct __sFILE FILE;
-extern FILE* __stdinp;
-extern FILE* __stdoutp;
-extern FILE* __stderrp;
-#define stdin __stdinp
-#define stdout __stdoutp
-#define stderr __stderrp
-#else
-typedef struct __sFILE FILE;
-#ifndef _STDFILES_DECLARED
-	#define _STDFILES_DECLARED
-struct __sFstub { long _stub; };
-extern struct __sFstub __stdin[];
-extern struct __sFstub __stdout[];
-extern struct __sFstub __stderr[];
-#endif
-#define stdin ((struct __sFILE *)__stdin)
-#define stdout ((struct __sFILE *)__stdout)
-#define stderr ((struct __sFILE *)__stderr)
-#endif
-#elif (defined(__MINGW32__) || defined(__MINGW64__)) && defined(__V_GCC__)
-// mingw-w64 stdio.h provides fprintf/vfprintf as static inline overrides
-// when __USE_MINGW_ANSI_STDIO is enabled, so use the system declarations
-// instead of the manual formatted-stdio prototypes below.
-#include <stdarg.h>
-#include <stdio.h>
-#elif defined(__MINGW32__) || defined(__MINGW64__) || (defined(__clang__) && (defined(_WIN32) || defined(_WIN64)))
-typedef struct _iobuf FILE;
-FILE* __cdecl __acrt_iob_func(unsigned index);
-#define stdin  (__acrt_iob_func(0))
-#define stdout (__acrt_iob_func(1))
-#define stderr (__acrt_iob_func(2))
-#elif defined(__TINYC__) && (defined(_WIN32) || defined(_WIN64))
-#ifndef _FILE_DEFINED
-struct _iobuf {
-	char *_ptr;
-	int _cnt;
-	char *_base;
-	int _flag;
-	int _file;
-	int _charbuf;
-	int _bufsiz;
-	char *_tmpfname;
-};
-typedef struct _iobuf FILE;
-#define _FILE_DEFINED
-#endif
-	#if defined(_WIN64)
-FILE* __cdecl __iob_func(void);
-	#else
-		#ifdef _MSVCRT_
-extern FILE _iob[];
-			#define __iob_func() (_iob)
-		#else
-extern FILE (*_imp___iob)[];
-			#define __iob_func() (*_imp___iob)
-			#define _iob __iob_func()
-		#endif
-	#endif
-#define stdin (&__iob_func()[0])
-#define stdout (&__iob_func()[1])
-#define stderr (&__iob_func()[2])
-#elif defined(__vinix__)
-typedef struct __file FILE;
-extern FILE* stdin;
-extern FILE* stdout;
-extern FILE* stderr;
-struct __thread_data;
-struct __threadattr;
-// pthread_t handling for vinix builds:
-//  - Vinix kernel (freestanding, __STDC_HOSTED__=0): no libc, define
-//    pthread_t ourselves so V code that references it compiles.
-//  - util-vinix cross-compiled on a libc-providing host (hosted, e.g.
-//    glibc on Linux or macOS with -D__vinix__): pull pthread_t from
-//    libc to avoid colliding with the libc typedef.
-#if defined(__STDC_HOSTED__) && __STDC_HOSTED__ && defined(__has_include) && __has_include(<pthread.h>)
-#include <pthread.h>
-#else
-typedef struct __thread_data *pthread_t;
-#endif
-typedef __builtin_va_list va_list;
-#ifndef va_start
-	#define va_start(ap, v) __builtin_va_start(ap, v)
-#endif
-#ifndef va_arg
-	#define va_arg(ap, t) __builtin_va_arg(ap, t)
-#endif
-#ifndef va_end
-	#define va_end(ap) __builtin_va_end(ap)
-#endif
-#ifndef va_copy
-	#define va_copy(dest, src) __builtin_va_copy(dest, src)
-#endif
-#else
-	#if defined(__APPLE__) || defined(__FreeBSD__)
-typedef struct __sFILE FILE;
-extern FILE* __stdinp;
-extern FILE* __stdoutp;
-extern FILE* __stderrp;
-#define stdin __stdinp
-#define stdout __stdoutp
-#define stderr __stderrp
-	#elif defined(__DragonFly__)
-typedef struct __sFILE FILE;
-extern FILE* __stdinp;
-extern FILE* __stdoutp;
-extern FILE* __stderrp;
-#define stdin __stdinp
-#define stdout __stdoutp
-#define stderr __stderrp
-	#elif defined(__OpenBSD__)
-typedef struct __sFILE FILE;
-#ifndef _STDFILES_DECLARED
-	#define _STDFILES_DECLARED
-struct __sFstub { long _stub; };
-extern struct __sFstub __stdin[];
-extern struct __sFstub __stdout[];
-extern struct __sFstub __stderr[];
-#endif
-#define stdin ((struct __sFILE *)__stdin)
-#define stdout ((struct __sFILE *)__stdout)
-#define stderr ((struct __sFILE *)__stderr)
-	#elif defined(__BIONIC__)
-struct __sFILE;
-typedef struct __sFILE FILE;
-extern FILE* stdin;
-extern FILE* stdout;
-extern FILE* stderr;
-	#elif defined(__linux__) && !defined(__GLIBC__) && !defined(__GNU_LIBRARY__) && !defined(__BIONIC__) && !defined(__UCLIBC__)
-typedef struct _IO_FILE FILE;
-// musl exposes the stdio streams as `FILE *const`, so match that to stay
-// compatible with later <stdio.h> includes from headers like miniz.h.
-extern FILE* const stdin;
-extern FILE* const stdout;
-extern FILE* const stderr;
-	#else
-typedef struct _IO_FILE FILE;
-extern FILE* stdin;
-extern FILE* stdout;
-extern FILE* stderr;
-#if defined(__GLIBC__) || defined(__GNU_LIBRARY__)
-// V declares the stdio functions manually here, instead of including <stdio.h>.
-// glibc defines L_tmpnam only while <stdio.h> is being processed (it sits behind
-// `#ifdef _STDIO_H` in <bits/stdio_lim.h>), and it is the one stdio limit macro that
-// <stdio.h> itself uses in a prototype: char *tmpnam(char[L_tmpnam]). So a <stdio.h>
-// pulled in later by a module header (sqlite3.h, gc.h, ...) can fail with L_tmpnam
-// being undeclared; see vlang/v#28108. Define it here, to the stable glibc value,
-// without adding an include. A later identical redefinition by glibc is a no-op.
-#ifndef L_tmpnam
-#define L_tmpnam 20
-#endif
-#endif
-	#endif
-typedef __builtin_va_list va_list;
-#ifndef va_start
-	#define va_start(ap, v) __builtin_va_start(ap, v)
-#endif
-#ifndef va_arg
-	#define va_arg(ap, t) __builtin_va_arg(ap, t)
-#endif
-#ifndef va_end
-	#define va_end(ap) __builtin_va_end(ap)
-#endif
-#ifndef va_copy
-	#define va_copy(dest, src) __builtin_va_copy(dest, src)
-#endif
-#endif
-#if (!defined(_MSC_VER) || defined(__clang__)) && !defined(__cplusplus) && !defined(__NetBSD__) && !defined(__sun) && !(defined(__vinix__) && defined(__STDC_HOSTED__) && __STDC_HOSTED__)
-// mingw-w64 stdio.h declares these as static __mingw_ovr inline overrides
-// when __USE_MINGW_ANSI_STDIO is on. Skip them under gcc+mingw to avoid
-// static-after-extern conflicts; clang+mingw needs them because it builds
-// with -Werror=implicit-function-declaration and does not hit the conflict.
-// NetBSD pulls these prototypes from <stdio.h>/<stdlib.h>/<string.h> via
-// the include block above to avoid `__restrict` qualifier conflicts, and
-// Solaris and hosted Vinix defer to their system headers the same way.
-#if !((defined(__MINGW32__) || defined(__MINGW64__)) && !defined(__clang__))
-V_CRT_LINKAGE int V_CRT_CALL vfprintf(FILE *stream, const char *format, va_list ap);
-V_CRT_LINKAGE int V_CRT_CALL vsnprintf(char *str, size_t size, const char *format, va_list ap);
-V_CRT_LINKAGE int V_CRT_CALL fprintf(FILE *stream, const char *format, ...);
-V_CRT_LINKAGE int V_CRT_CALL printf(const char *format, ...);
-V_CRT_LINKAGE int V_CRT_CALL snprintf(char *str, size_t size, const char *format, ...);
-V_CRT_LINKAGE int V_CRT_CALL sprintf(char *str, const char *format, ...);
-V_CRT_LINKAGE int V_CRT_CALL sscanf(const char *str, const char *format, ...);
-V_CRT_LINKAGE int V_CRT_CALL scanf(const char *format, ...);
-#endif
-V_CRT_LINKAGE int V_CRT_CALL puts(const char *str);
-V_CRT_LINKAGE void V_CRT_CALL perror(const char *str);
-V_CRT_LINKAGE int V_CRT_CALL fputs(const char *str, FILE *stream);
-// BSD stdio.h can define function-like macros before these declarations.
-V_CRT_LINKAGE int V_CRT_CALL (getchar)(void);
-V_CRT_LINKAGE int V_CRT_CALL (putchar)(int ch);
-V_CRT_LINKAGE int V_CRT_CALL (getc)(FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL fgetc(FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL ungetc(int ch, FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL fflush(FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL (feof)(FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL (ferror)(FILE *stream);
-V_CRT_LINKAGE void V_CRT_CALL (clearerr)(FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL setvbuf(FILE *stream, char *buf, int mode, size_t size);
-V_CRT_LINKAGE long V_CRT_CALL ftell(FILE *stream);
-V_CRT_LINKAGE void V_CRT_CALL rewind(FILE *stream);
-V_CRT_LINKAGE FILE * V_CRT_CALL fopen(const char *filename, const char *mode);
-V_CRT_LINKAGE FILE * V_CRT_CALL fdopen(int fd, const char *mode);
-V_CRT_LINKAGE FILE * V_CRT_CALL freopen(const char *filename, const char *mode, FILE *stream);
-V_CRT_LINKAGE int V_CRT_CALL fileno(FILE *stream);
-V_CRT_LINKAGE size_t V_CRT_CALL fread(void *ptr, size_t size, size_t items, FILE *stream);
-V_CRT_LINKAGE size_t V_CRT_CALL fwrite(const void *ptr, size_t size, size_t items, FILE *stream);
-#if defined(__vinix__)
-V_CRT_LINKAGE char * V_CRT_CALL fgets(char *str, size_t size, FILE *stream);
-#else
-V_CRT_LINKAGE char * V_CRT_CALL fgets(char *str, int size, FILE *stream);
-#endif
-V_CRT_LINKAGE int V_CRT_CALL fclose(FILE *stream);
-#if defined(__vinix__)
-V_CRT_LINKAGE FILE * V_CRT_CALL popen(char *command, char *mode);
-#else
-V_CRT_STDIO_LINKAGE FILE * V_CRT_CALL popen(const char *command, const char *mode);
-#endif
-V_CRT_STDIO_LINKAGE int V_CRT_CALL pclose(FILE *stream);
-V_CRT_LINKAGE void * V_CRT_CALL malloc(size_t size);
-V_CRT_LINKAGE void * V_CRT_CALL calloc(size_t nitems, size_t size);
-V_CRT_LINKAGE void * V_CRT_CALL realloc(void *ptr, size_t size);
-V_CRT_LINKAGE void * V_CRT_CALL aligned_alloc(size_t alignment, size_t size);
-V_CRT_LINKAGE int V_CRT_CALL posix_memalign(void **memptr, size_t alignment, size_t size);
-V_CRT_LINKAGE void V_CRT_CALL free(void *ptr);
-V_CRT_LINKAGE int V_CRT_CALL rand(void);
-V_CRT_LINKAGE void V_CRT_CALL srand(unsigned int seed);
-V_CRT_LINKAGE int V_CRT_CALL atexit(void (*cb)(void));
-V_CRT_LINKAGE void V_CRT_CALL exit(int status);
-V_CRT_LINKAGE int V_CRT_CALL abs(int n);
-V_CRT_LINKAGE int V_CRT_CALL atoi(const char *str);
-V_CRT_LINKAGE double V_CRT_CALL atof(const char *str);
-V_CRT_LINKAGE char * V_CRT_CALL getenv(const char *name);
-V_CRT_LINKAGE int V_CRT_CALL setenv(const char *name, const char *value, int overwrite);
-V_CRT_LINKAGE int V_CRT_CALL unsetenv(const char *name);
-V_CRT_LINKAGE int V_CRT_CALL system(const char *command);
-V_CRT_LINKAGE int V_CRT_CALL remove(const char *path);
-V_CRT_LINKAGE int V_CRT_CALL rename(const char *old_path, const char *new_path);
-V_CRT_LINKAGE char * V_CRT_CALL realpath(const char *path, char *resolved_path);
-V_CRT_LINKAGE int V_CRT_CALL mkstemp(char *stemplate);
-V_CRT_LINKAGE void V_CRT_CALL qsort(void *base, size_t items, size_t item_size, qsort_callback_func cb);
-#if defined(__vinix__)
-V_CRT_LINKAGE int V_CRT_CALL strcmp(char *left, char *right);
-V_CRT_LINKAGE int V_CRT_CALL strncmp(char *left, char *right, size_t n);
-#else
-V_CRT_LINKAGE int V_CRT_CALL strcmp(const char *left, const char *right);
-V_CRT_LINKAGE int V_CRT_CALL strncmp(const char *left, const char *right, size_t n);
-#endif
-#if !defined(_WIN32) && !defined(_WIN64) && !defined(__BIONIC__)
-V_CRT_LINKAGE char * V_CRT_CALL strdup(const char *str);
-#endif
-#if !defined(_WIN32) && !defined(_WIN64)
-V_CRT_LINKAGE int V_CRT_CALL strcasecmp(const char *left, const char *right);
-V_CRT_LINKAGE int V_CRT_CALL strncasecmp(const char *left, const char *right, size_t n);
-#endif
-#if defined(__vinix__)
-V_CRT_LINKAGE size_t V_CRT_CALL strlen(char *str);
-#else
-V_CRT_LINKAGE size_t V_CRT_CALL strlen(const char *str);
-#endif
-V_CRT_LINKAGE char * V_CRT_CALL strerror(int errnum);
-V_CRT_LINKAGE void * V_CRT_CALL memcpy(void *dest, const void *src, size_t n);
-V_CRT_LINKAGE void * V_CRT_CALL memmove(void *dest, const void *src, size_t n);
-V_CRT_LINKAGE void * V_CRT_CALL memset(void *dest, int ch, size_t n);
-V_CRT_LINKAGE int V_CRT_CALL memcmp(const void *left, const void *right, size_t n);
-// memchr/strchr/strrchr/strstr are the C23 type-generic string functions, and
-// glibc 2.42+ implements them as function-like macros over _Generic, so that a
-// const-qualified argument yields a const-qualified return type. If any include
-// above already pulled in <string.h> (mbedtls/net_sockets.h, netdb.h, dirent.h,
-// ... all do, and gcc 15 defaults to -std=gnu23), the name is already a macro
-// here, and a declaration like
-// `void *memchr(const void *str, int c, size_t n);` expands into the middle of
-// a _Generic expression, which fails to parse:
-// `error: expected identifier or ( before _Generic`.
-// A defined macro also means <string.h> has already declared the real function,
-// so skipping the declaration below loses nothing in that case. The reverse
-// order stays fine as-is: a <string.h> pulled in later by a module header
-// defines the macro after these declarations, which C permits.
-#ifndef memchr
-V_CRT_LINKAGE void * V_CRT_CALL memchr(const void *str, int c, size_t n);
-#endif
-#ifndef strchr
-V_CRT_LINKAGE char * V_CRT_CALL strchr(const char *str, int c);
-#endif
-#ifndef strrchr
-V_CRT_LINKAGE char * V_CRT_CALL strrchr(const char *str, int c);
-#endif
-#ifndef strstr
-V_CRT_LINKAGE char * V_CRT_CALL strstr(const char *haystack, const char *needle);
-#endif
-V_CRT_LINKAGE int V_CRT_CALL fseek(FILE *stream, long offset, int whence);
-V_CRT_LINKAGE isize V_CRT_CALL getline(char **lineptr, size_t *n, FILE *stream);
-#if defined(_WIN32) || defined(_WIN64)
-V_CRT_STDIO_LINKAGE int V_CRT_CALL _fseeki64(FILE *stream, i64 offset, int whence);
-V_CRT_LINKAGE int V_CRT_CALL fgetpos(FILE *stream, i64 *pos);
-V_CRT_STDIO_LINKAGE int V_CRT_CALL _fileno(FILE *stream);
-V_CRT_STDIO_LINKAGE FILE * V_CRT_CALL _wfopen(const unsigned short *filename, const unsigned short *mode);
-V_CRT_STDIO_LINKAGE int V_CRT_CALL freopen_s(FILE **new_stream, const char *filename, const char *mode, FILE *stream);
-V_CRT_STDIO_LINKAGE FILE * V_CRT_CALL _wfreopen(const unsigned short *filename, const unsigned short *mode, FILE *stream);
-V_CRT_STDIO_LINKAGE FILE * V_CRT_CALL _wpopen(const unsigned short *command, const unsigned short *mode);
-V_CRT_STDIO_LINKAGE int V_CRT_CALL _pclose(FILE *stream);
-V_CRT_STDIO_LINKAGE int V_CRT_CALL _wremove(const unsigned short *path);
-V_CRT_LINKAGE void * V_CRT_CALL _aligned_malloc(size_t size, size_t alignment);
-V_CRT_LINKAGE void * V_CRT_CALL _aligned_realloc(void *memory, size_t size, size_t alignment);
-V_CRT_LINKAGE void V_CRT_CALL _aligned_free(void *memory);
-V_CRT_LINKAGE unsigned short * V_CRT_CALL _wgetenv(const unsigned short *varname);
-V_CRT_LINKAGE int V_CRT_CALL _wputenv(const unsigned short *envstring);
-V_CRT_LINKAGE int V_CRT_CALL _putenv_s(const char *name, const char *value);
-#endif
-#if defined(_MSC_VER) && !defined(__clang__)
-#ifndef _TRUNCATE
-	#define _TRUNCATE ((size_t)-1)
-#endif
-V_CRT_LINKAGE int V_CRT_CALL _vscprintf(const char *format, va_list ap);
-V_CRT_LINKAGE int V_CRT_CALL _vsnprintf_s(char *buffer, size_t size, size_t count, const char *format, va_list ap);
-#endif
-#endif
-#ifndef _IOFBF
-	#define _IOFBF 0
-#endif
-#ifndef _IOLBF
-	#define _IOLBF 1
-#endif
-#ifndef _IONBF
-	#define _IONBF 2
-#endif
-#ifndef EOF
-	#define EOF (-1)
-#endif
-#ifndef SEEK_SET
-	#define SEEK_SET 0
-#endif
-#ifndef SEEK_CUR
-	#define SEEK_CUR 1
-#endif
-#ifndef SEEK_END
-	#define SEEK_END 2
-#endif
-#ifndef RAND_MAX
-enum {
-	#if defined(_MSC_VER)
-		RAND_MAX = 0x7fff
-	#else
-		RAND_MAX = 2147483647
-	#endif
-};
-#endif
-#undef V_CRT_STDIO_LINKAGE
-#undef V_CRT_LINKAGE
-#undef V_CRT_CALL
-#define V_MANUAL_STDLIB_HEADERS 1
-void abort(void);
-#if defined(__TINYC__) && defined(__linux__) && !defined(__ANDROID__)
-#include <features.h>
-#if defined(__GLIBC__)
-#undef __attribute__
-#endif
-#endif
-#include <assert.h>
-#include <ctype.h>
-#include <errno.h>
-#include <float.h>
-#include <inttypes.h>
-#include <limits.h>
-#include <math.h>
-#include <setjmp.h>
-#include <signal.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <time.h>
-#if defined(__has_include)
-#if __has_include(<wchar.h>)
-#include <wchar.h>
-#endif
-#else
-#include <wchar.h>
-#endif
-#if defined(_WIN32) && (defined(__TINYC__) || (defined(_MSC_VER) && !defined(__clang__)))
-#include "/home/jackokring/lizzard/vlang_arm64/thirdparty/stdatomic/win/atomic.h"
-#else
-#if defined(__OBJC__) && defined(__GNUC__) && !defined(__clang__)
-#define _Atomic volatile
-#endif
-#include <stdatomic.h>
-#if defined(__OBJC__) && defined(__GNUC__) && !defined(__clang__)
-#undef _Atomic
-#endif
-#endif
-#if defined(__linux__) || defined(__ANDROID__)
-#include <sys/syscall.h>
-#endif
-#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
-#include <sys/event.h>
-#endif
-#ifdef _WIN32
-#include <io.h>
-#include <process.h>
-#include <windows.h>
-#ifdef __TINYC__
-DWORD WINAPI GetFinalPathNameByHandleW(HANDLE, unsigned short*, DWORD, DWORD);
-#endif
-#if defined(_MSC_VER)
-#include <intrin.h>
-#include <dbghelp.h>
-#endif
-#else
-#include <dirent.h>
-#include <dlfcn.h>
-#include <fcntl.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <pthread.h>
-#include <arpa/inet.h>
-#include <netinet/tcp.h>
-#include <semaphore.h>
-#include <sys/file.h>
-#include <sys/ioctl.h>
-#include <sys/mman.h>
-#include <sys/resource.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/statvfs.h>
-#include <sys/time.h>
-#include <sys/types.h>
-#include <sys/utsname.h>
-#include <sys/un.h>
-#include <sys/uio.h>
-#include <sys/wait.h>
-#include <termios.h>
-#include <unistd.h>
-#include <utime.h>
-#if !defined(__sun) && !defined(__EMSCRIPTEN__)
-#include <sys/ptrace.h>
-#endif
-#if defined(__linux__) && defined(__GLIBC__)
-#include <sys/poll.h>
-#else
-#include <poll.h>
-#endif
+#ifdef strncpy
+#undef strncpy
 #endif
 #ifdef __APPLE__
-#include <mach/mach.h>
-#include <mach/mach_vm.h>
-#include <CommonCrypto/CommonDigest.h>
-#include <mach/mach_time.h>
-#include <mach-o/dyld.h>
+struct mach_header;
 #endif
-#if defined(__linux__) || defined(__ANDROID__)
-#include <sys/epoll.h>
+#if defined(__OpenBSD__) || defined(__NetBSD__) || defined(__ANDROID__)
+i32* __errno(void);
 #endif
-#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
-#include <sys/event.h>
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__DragonFly__)
+extern FILE* __stdinp;
+extern FILE* __stdoutp;
+extern FILE* __stderrp;
+#define stdin __stdinp
+#define stdout __stdoutp
+#define stderr __stderrp
+i32* __error(void);
+#define errno (*__error())
+#elif defined(__OpenBSD__)
+struct __sFstub { long _stub; };
+extern struct __sFstub __stdin[];
+extern struct __sFstub __stdout[];
+extern struct __sFstub __stderr[];
+#define stdin ((FILE*)__stdin)
+#define stdout ((FILE*)__stdout)
+#define stderr ((FILE*)__stderr)
+#define errno (*__errno())
+#elif defined(__NetBSD__)
+#if defined(__LP64__) || defined(_LP64)
+struct __netbsd_FILE_stub { unsigned char _opaque[152]; };
+#else
+struct __netbsd_FILE_stub { unsigned char _opaque[88]; };
 #endif
-#if defined(__FreeBSD__) || defined(__OpenBSD__)
-#include <sys/sysctl.h>
+extern struct __netbsd_FILE_stub __sF[];
+#define stdin ((FILE*)&__sF[0])
+#define stdout ((FILE*)&__sF[1])
+#define stderr ((FILE*)&__sF[2])
+#define errno (*__errno())
+#elif defined(__ANDROID__)
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+#define errno (*__errno())
+#elif defined(__linux__) || defined(__EMSCRIPTEN__)
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+i32* __errno_location(void);
+#define errno (*__errno_location())
+#elif defined(_WIN32)
+void* v_builtin_windows_stream(unsigned int);
+#define stdin ((FILE*)v_builtin_windows_stream(0))
+#define stdout ((FILE*)v_builtin_windows_stream(1))
+#define stderr ((FILE*)v_builtin_windows_stream(2))
+i32 _putenv_s(const char* const_name, const char* const_value);
+i32* _errno(void);
+#define errno (*_errno())
+#elif defined(__sun)
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+i32* ___errno(void);
+#define errno (*___errno())
+#elif defined(__HAIKU__)
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+i32* _errnop(void);
+#define errno (*_errnop())
+#elif defined(__QNX__) || defined(__QNXNTO__)
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+i32* __get_errno_ptr(void);
+#define errno (*__get_errno_ptr())
+#else
+extern FILE* stdin;
+extern FILE* stdout;
+extern FILE* stderr;
+extern int errno;
 #endif
-#if defined(__sun)
-#undef _S
-#define _S(s) ((string){.str=(u8*)("" s), .len=(sizeof(s)-1), .is_lit=1})
+typedef int pid_t;
+#if !defined(_OFF_T) && !defined(_OFF_T_DEFINED) && !defined(__off_t_defined) && !defined(_BSD_OFF_T_DEFINED_) && !defined(_OFF_T_DECLARED)
+typedef long long off_t;
 #endif
-#if defined(__has_include) && !defined(__TINYC__)
-	#if __has_include(<execinfo.h>) && !defined(_WIN32)
-		#define __V_HAVE_EXECINFO_H 1
-		#include <execinfo.h>
-	#endif
-#elif (defined(__linux__) && (defined(__GLIBC__) || defined(__GNU_LIBRARY__))) || defined(__APPLE__) || defined(__NetBSD__) || defined(__FreeBSD__) || defined(__DragonFly__)
-	#define __V_HAVE_EXECINFO_H 1
-	#include <execinfo.h>
+#if !defined(_BITS_PTHREADTYPES_COMMON_H) && !defined(_PTHREAD_H) && !defined(_PTHREADTYPES_H_) && !defined(_PTHREADTYPES_H) && !defined(__pthread_t_defined) && !defined(_SYS__PTHREAD_TYPES_H_) && !defined(_PTHREAD_T)
+typedef void* pthread_t;
+#ifdef __APPLE__
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 64 : 40]; long _align; } pthread_attr_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 64 : 44]; long _align; } pthread_mutex_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 48 : 28]; long _align; } pthread_cond_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 200 : 128]; long _align; } pthread_rwlock_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 24 : 16]; long _align; } pthread_rwlockattr_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 16 : 8]; long _align; } pthread_condattr_t;
+typedef union { unsigned char _opaque[sizeof(long) == 8 ? 16 : 8]; long _align; } pthread_once_t;
+#else
+typedef union { unsigned char _opaque[64]; long long _align; } pthread_attr_t;
+typedef union { unsigned char _opaque[128]; long long _align; } pthread_mutex_t;
+typedef union { unsigned char _opaque[128]; long long _align; } pthread_cond_t;
+typedef union { unsigned char _opaque[256]; long long _align; } pthread_rwlock_t;
+typedef union { unsigned char _opaque[64]; long long _align; } pthread_rwlockattr_t;
+typedef union { unsigned char _opaque[64]; long long _align; } pthread_condattr_t;
+typedef union { unsigned char _opaque[16]; long long _align; } pthread_once_t;
 #endif
-#if !defined(__V_HAVE_EXECINFO_H) && !defined(_WIN32)
-int backtrace(void** __array, int __size);
-char** backtrace_symbols(void* const* __array, int __size);
-void backtrace_symbols_fd(void* const* __array, int __size, int __fd);
+typedef unsigned long pthread_key_t;
 #endif
-
-#ifndef _WIN32
-extern char** environ;
+#if defined(__APPLE__) && defined(_SYS__PTHREAD_TYPES_H_)
+#define V_HEADERLESS_DARWIN_PTHREAD_TYPES 1
+#ifndef _PTHREAD_T
+typedef __darwin_pthread_t pthread_t;
+#define _PTHREAD_T
 #endif
-void* GC_MALLOC_UNCOLLECTABLE(size_t n);
-void GC_FREE(void* ptr);
+#ifndef _PTHREAD_ATTR_T
+typedef __darwin_pthread_attr_t pthread_attr_t;
+#define _PTHREAD_ATTR_T
+#endif
+#ifndef _PTHREAD_MUTEX_T
+typedef __darwin_pthread_mutex_t pthread_mutex_t;
+#define _PTHREAD_MUTEX_T
+#endif
+#ifndef _PTHREAD_COND_T
+typedef __darwin_pthread_cond_t pthread_cond_t;
+#define _PTHREAD_COND_T
+#endif
+#ifndef _PTHREAD_RWLOCK_T
+typedef __darwin_pthread_rwlock_t pthread_rwlock_t;
+#define _PTHREAD_RWLOCK_T
+#endif
+#ifndef _PTHREAD_RWLOCKATTR_T
+typedef __darwin_pthread_rwlockattr_t pthread_rwlockattr_t;
+#define _PTHREAD_RWLOCKATTR_T
+#endif
+#ifndef _PTHREAD_CONDATTR_T
+typedef __darwin_pthread_condattr_t pthread_condattr_t;
+#define _PTHREAD_CONDATTR_T
+#endif
+#ifndef _PTHREAD_ONCE_T
+typedef __darwin_pthread_once_t pthread_once_t;
+#define _PTHREAD_ONCE_T
+#endif
+#ifndef _PTHREAD_KEY_T
+typedef __darwin_pthread_key_t pthread_key_t;
+#define _PTHREAD_KEY_T
+#endif
+#endif
+#ifndef PTHREAD_ONCE_INIT
+#ifdef V_HEADERLESS_DARWIN_PTHREAD_TYPES
+#define PTHREAD_ONCE_INIT { 0x30B1BCBA, { 0 } }
+#elif defined(__APPLE__)
+#define PTHREAD_ONCE_INIT { ._opaque = { 0xba, 0xbc, 0xb1, 0x30 } }
+#else
+#define PTHREAD_ONCE_INIT { 0 }
+#endif
+#endif
+typedef union { unsigned char _opaque[128]; long long _align; } sem_t;
+#if !defined(__sigset_t_defined) && !defined(_SIGSET_T_DECLARED) && !defined(_SIGSET_T_DEFINED) && !defined(_SIGSET_T)
+typedef union { unsigned char _opaque[128]; long long _align; } sigset_t;
+#endif
+#ifndef va_start
+#if defined(_MSC_VER) && !defined(__clang__)
+typedef char* va_list;
+#define __V_VA_ALIGN(type) ((sizeof(type) + sizeof(void*) - 1) & ~(sizeof(void*) - 1))
+#define va_start(ap, last) ((void)((ap) = (va_list)&(last) + __V_VA_ALIGN(last)))
+#define va_arg(ap, type) (*(type*)(((ap) += __V_VA_ALIGN(type)) - __V_VA_ALIGN(type)))
+#define va_end(ap) ((void)((ap) = (va_list)0))
+#define va_copy(dst, src) ((void)((dst) = (src)))
+#else
+typedef __builtin_va_list va_list;
+#define va_start(ap, last) __builtin_va_start(ap, last)
+#define va_arg(ap, type) __builtin_va_arg(ap, type)
+#define va_end(ap) __builtin_va_end(ap)
+#define va_copy(dst, src) __builtin_va_copy(dst, src)
+#endif
+#endif
+#ifndef PTHREAD_MUTEX_INITIALIZER
+#ifdef V_HEADERLESS_DARWIN_PTHREAD_TYPES
+#define PTHREAD_MUTEX_INITIALIZER { 0x32AAABA7, { 0 } }
+#elif defined(__APPLE__)
+#define PTHREAD_MUTEX_INITIALIZER { ._opaque = { 0xa7, 0xab, 0xaa, 0x32 } }
+#else
+#define PTHREAD_MUTEX_INITIALIZER { 0 }
+#endif
+#endif
+#ifndef PTHREAD_CREATE_DETACHED
+#ifdef __APPLE__
+#define PTHREAD_CREATE_DETACHED 2
+#else
+#define PTHREAD_CREATE_DETACHED 1
+#endif
+#endif
+void* memset(void* str, i32 c, size_t n);
+void* calloc(size_t, size_t);
+void* malloc(size_t);
+void* realloc(void* a, size_t b);
+void free(void* ptr);
+i32 printf(const char* const_format, ...);
+i32 fprintf(FILE* fstream, const char* const_format, ...);
+i32 fflush(FILE* fstream);
+i32 pthread_create(void* thread, void* attr, void* start_routine, void* arg);
+i32 pthread_join(void* thread, void* retval);
+i32 pthread_attr_init(void* attr);
+i32 pthread_attr_setstacksize(void* attr, size_t stacksize);
+i32 pthread_attr_destroy(void* attr);
+void abort(void);
+i32 pthread_equal(void* t1, void* t2);
+i32 pthread_key_create(size_t* key, void* destructor);
+void* pthread_getspecific(size_t key);
+i32 pthread_setspecific(size_t key, void* value);
+i32 pthread_once(void* control, void* init_routine);
+i32 pthread_attr_setdetachstate(void* attr, i32 state);
+i32 pthread_detach(void* thread);
+void* v_gc_malloc_uncollectable(size_t n);
+void v_gc_free(void* ptr);
+void GC_allow_register_threads(void);
+i32 v_gc_pthread_create(void* thread, void* attr, void* start_routine, void* arg);
+i32 v_gc_pthread_join(pthread_t thread, void* retval);
+i32 v_gc_pthread_detach(pthread_t thread);
+i32 v_gc_pthread_sigmask(i32 how, const void* const_set, void* oldset);
+i32 v_gc_pthread_cancel(pthread_t thread);
+void v_gc_pthread_exit(void* result);
+void* v_gc_dlopen(const char* const_path, i32 mode);
+#define pthread_create v_gc_pthread_create
+#define pthread_join v_gc_pthread_join
+#define pthread_detach v_gc_pthread_detach
+#define pthread_sigmask v_gc_pthread_sigmask
+#define pthread_cancel v_gc_pthread_cancel
+#define pthread_exit v_gc_pthread_exit
+#define dlopen v_gc_dlopen
 static void* __v_thread_alloc(size_t size) {
 #if defined(_VGCBOEHM) || defined(CUSTOM_DEFINE_gcboehm)
 	void* p = v_gc_malloc_uncollectable(size);
@@ -1446,6 +1329,9 @@ static void __v_thread_free(void* ptr) {
 #endif
 }
 #ifdef _WIN32
+#ifndef INFINITE
+#define INFINITE 0xFFFFFFFF
+#endif
 typedef struct { HANDLE handle; void* context; } __v_thread;
 static bool __v_thread_equal(__v_thread a, __v_thread b) { return a.handle == b.handle; }
 typedef void* (*__v_thread_start_fn)(void*);
@@ -1463,7 +1349,7 @@ static __v_thread __v_thread_spawn(__v_thread_start_fn start, void* arg, void (*
 }
 static void* __v_thread_join(__v_thread thread) {
 	DWORD rc = WaitForSingleObject(thread.handle, INFINITE);
-	if (rc != WAIT_OBJECT_0) { fprintf(stderr, "V thread join failed: %lu\n", (unsigned long)rc); abort(); }
+	if (rc != 0) { fprintf(stderr, "V thread join failed: %lu\n", (unsigned long)rc); abort(); }
 	void* result = ((__v_windows_thread_context*)thread.context)->result;
 	if (!CloseHandle(thread.handle)) { DWORD error = GetLastError(); __v_thread_free(thread.context); fprintf(stderr, "V thread handle cleanup failed: %lu\n", (unsigned long)error); abort(); }
 	__v_thread_free(thread.context);
@@ -1526,8 +1412,2014 @@ static __v_thread __v_thread_spawn_detached(__v_thread_start_fn start, void* arg
 static __v_thread __v_thread_spawn_comparable(__v_thread_start_fn start, void* arg, void (*cleanup)(void*)) { return __v_thread_spawn(start, arg, cleanup); }
 static void __v_thread_release_comparable(__v_thread thread) { if (thread.handle) { int rc = pthread_detach(thread.handle); if (rc != 0) { fprintf(stderr, "V thread detach failed: %d\n", rc); abort(); } } }
 #endif
-#define __v_thread_signal_stack_enter(stack_top) ((void)(stack_top), (void*)0)
-#define __v_thread_signal_stack_leave(alt_stack) ((void)(alt_stack))
+typedef struct SRWLOCK { void* Ptr; } SRWLOCK;
+typedef struct CONDITION_VARIABLE { void* Ptr; } CONDITION_VARIABLE;
+typedef void* atomic_uintptr_t;
+#if !defined(__cplusplus) && !defined(_WCHAR_T) && !defined(_WCHAR_T_DEFINED) && !defined(__WCHAR_T) && !defined(__wchar_t_defined) && !defined(_BSD_WCHAR_T_DEFINED_) && !defined(_WCHAR_T_DECLARED)
+#ifdef __WCHAR_TYPE__
+typedef __WCHAR_TYPE__ wchar_t;
+#elif defined(_WIN32)
+typedef unsigned short wchar_t;
+#else
+typedef unsigned int wchar_t;
+#endif
+#endif
+#ifndef FD_SET
+#ifndef FD_SETSIZE
+#ifdef _WIN32
+#define FD_SETSIZE 64
+#else
+#define FD_SETSIZE 1024
+#endif
+#endif
+#ifdef _WIN32
+typedef uintptr_t SOCKET;
+struct fd_set { unsigned int fd_count; SOCKET fd_array[FD_SETSIZE]; };
+typedef struct fd_set fd_set;
+static inline void v_fd_zero(fd_set* set) { set->fd_count = 0; }
+static inline void v_fd_set(SOCKET fd, fd_set* set) { for (unsigned int i = 0; i < set->fd_count; i++) { if (set->fd_array[i] == fd) { return; } } if (set->fd_count < FD_SETSIZE) { set->fd_array[set->fd_count++] = fd; } }
+static inline int v_fd_isset(SOCKET fd, fd_set* set) { for (unsigned int i = 0; i < set->fd_count; i++) { if (set->fd_array[i] == fd) { return 1; } } return 0; }
+#define FD_ZERO(set) v_fd_zero(set)
+#define FD_SET(fd, set) v_fd_set((SOCKET)(fd), set)
+#define FD_ISSET(fd, set) v_fd_isset((SOCKET)(fd), set)
+#elif defined(__APPLE__)
+#define __V_FD_BITS 32
+struct fd_set { unsigned int fds_bits[FD_SETSIZE / __V_FD_BITS]; };
+typedef struct fd_set fd_set;
+#define FD_ZERO(set) memset((set), 0, sizeof(*(set)))
+#define FD_SET(fd, set) ((set)->fds_bits[(fd) / __V_FD_BITS] |= (1U << ((fd) % __V_FD_BITS)))
+#define FD_ISSET(fd, set) (((set)->fds_bits[(fd) / __V_FD_BITS] & (1U << ((fd) % __V_FD_BITS))) != 0)
+#else
+#define __V_FD_BITS (8 * (int)sizeof(unsigned long))
+struct fd_set { unsigned long fds_bits[FD_SETSIZE / __V_FD_BITS]; };
+typedef struct fd_set fd_set;
+#define FD_ZERO(set) memset((set), 0, sizeof(*(set)))
+#define FD_SET(fd, set) ((set)->fds_bits[(fd) / __V_FD_BITS] |= (1UL << ((fd) % __V_FD_BITS)))
+#define FD_ISSET(fd, set) (((set)->fds_bits[(fd) / __V_FD_BITS] & (1UL << ((fd) % __V_FD_BITS))) != 0)
+#endif
+#endif
+#if !defined(_WIN32) && !defined(POLLIN)
+#define POLLIN 0x001
+#define POLLPRI 0x002
+#define POLLOUT 0x004
+#define POLLERR 0x008
+#define POLLHUP 0x010
+#define POLLNVAL 0x020
+#endif
+#if defined(_WIN32)
+typedef struct COORD { i16 X; i16 Y; } COORD;
+typedef struct SMALL_RECT { u16 Left; u16 Top; u16 Right; u16 Bottom; } SMALL_RECT;
+typedef union uChar { u16 UnicodeChar; u8 AsciiChar; } uChar;
+typedef struct KEY_EVENT_RECORD { int bKeyDown; u16 wRepeatCount; u16 wVirtualKeyCode; u16 wVirtualScanCode; uChar uChar; u32 dwControlKeyState; } KEY_EVENT_RECORD;
+typedef struct MOUSE_EVENT_RECORD { COORD dwMousePosition; u32 dwButtonState; u32 dwControlKeyState; u32 dwEventFlags; } MOUSE_EVENT_RECORD;
+typedef struct WINDOW_BUFFER_SIZE_RECORD { COORD dwSize; } WINDOW_BUFFER_SIZE_RECORD;
+typedef struct MENU_EVENT_RECORD { u32 dwCommandId; } MENU_EVENT_RECORD;
+typedef struct FOCUS_EVENT_RECORD { int bSetFocus; } FOCUS_EVENT_RECORD;
+typedef union Event { KEY_EVENT_RECORD KeyEvent; MOUSE_EVENT_RECORD MouseEvent; WINDOW_BUFFER_SIZE_RECORD WindowBufferSizeEvent; MENU_EVENT_RECORD MenuEvent; FOCUS_EVENT_RECORD FocusEvent; } Event;
+typedef struct INPUT_RECORD { u16 EventType; Event Event; } INPUT_RECORD;
+typedef struct CONSOLE_SCREEN_BUFFER_INFO { COORD dwSize; COORD dwCursorPosition; u16 wAttributes; SMALL_RECT srWindow; COORD dwMaximumWindowSize; } CONSOLE_SCREEN_BUFFER_INFO;
+typedef struct CHAR_INFO { uChar Char; u16 Attributes; } CHAR_INFO;
+#endif
+struct winsize { unsigned short ws_row; unsigned short ws_col; unsigned short ws_xpixel; unsigned short ws_ypixel; };
+#if defined(_WIN32)
+struct addrinfo { int ai_flags; int ai_family; int ai_socktype; int ai_protocol; size_t ai_addrlen; char* ai_canonname; void* ai_addr; struct addrinfo* ai_next; };
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+struct addrinfo { int ai_flags; int ai_family; int ai_socktype; int ai_protocol; unsigned int ai_addrlen; char* ai_canonname; void* ai_addr; struct addrinfo* ai_next; };
+#else
+struct addrinfo { int ai_flags; int ai_family; int ai_socktype; int ai_protocol; unsigned int ai_addrlen; void* ai_addr; char* ai_canonname; struct addrinfo* ai_next; };
+#endif
+typedef struct addrinfo addrinfo;
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+struct sockaddr { u8 sa_len; u8 sa_family; char sa_data[14]; };
+struct sockaddr_in { u8 sin_len; u8 sin_family; u16 sin_port; u32 sin_addr; char sin_zero[8]; };
+struct sockaddr_in6 { u8 sin6_len; u8 sin6_family; u16 sin6_port; u32 sin6_flowinfo; u8 sin6_addr[16]; u32 sin6_scope_id; };
+#if !defined(_SYS_UN_H) && !defined(_SYS_UN_H_)
+struct sockaddr_un { u8 sun_len; u8 sun_family; char sun_path[104]; };
+#endif
+#else
+struct sockaddr { u16 sa_family; char sa_data[14]; };
+struct sockaddr_in { u16 sin_family; u16 sin_port; u32 sin_addr; char sin_zero[8]; };
+struct sockaddr_in6 { u16 sin6_family; u16 sin6_port; u32 sin6_flowinfo; u8 sin6_addr[16]; u32 sin6_scope_id; };
+#if !defined(_SYS_UN_H) && !defined(_SYS_UN_H_)
+struct sockaddr_un { u16 sun_family; char sun_path[108]; };
+#endif
+#endif
+#if defined(__linux__) || defined(__ANDROID__)
+typedef union epoll_data { void* ptr; int fd; u32 u32; u64 u64; } epoll_data_t;
+struct epoll_event { u32 events; epoll_data_t data; } __attribute__((packed));
+#endif
+#if defined(__NetBSD__)
+struct kevent { uintptr_t ident; u32 filter; u32 flags; u32 fflags; i64 data; void* udata; u64 ext[4]; };
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+struct kevent { uintptr_t ident; i16 filter; u16 flags; u32 fflags; intptr_t data; void* udata; };
+#endif
+#if defined(__APPLE__)
+struct dirent { u64 d_ino; u64 d_seekoff; u16 d_reclen; u16 d_namlen; u8 d_type; char d_name[1024]; };
+#elif defined(__FreeBSD__)
+struct dirent { u64 d_ino; i64 d_seekoff; u16 d_reclen; u8 d_type; u8 __pad0; u16 d_namlen; u16 __pad1; char d_name[256]; };
+#elif defined(__OpenBSD__)
+struct dirent { u64 d_ino; i64 d_seekoff; u16 d_reclen; u8 d_type; u8 d_namlen; u8 __d_padding[4]; char d_name[256]; };
+#elif defined(__NetBSD__)
+struct dirent { u64 d_ino; u16 d_reclen; u16 d_namlen; u8 d_type; char d_name[512]; };
+#elif defined(__DragonFly__)
+struct dirent { u64 d_ino; u16 d_namlen; u8 d_type; u8 __unused1; u32 __unused2; char d_name[256]; };
+#elif defined(__linux__) && (defined(__i386__) || defined(__arm__))
+struct dirent { unsigned long d_ino; long d_off; unsigned short d_reclen; unsigned char d_type; char d_name[256]; };
+#else
+struct dirent { u64 d_ino; i64 d_off; unsigned short d_reclen; unsigned char d_type; char d_name[256]; };
+#endif
+#ifdef __APPLE__
+struct statvfs { unsigned long f_bsize; unsigned long f_frsize; u32 f_blocks; u32 f_bfree; u32 f_bavail; u32 f_files; u32 f_ffree; u32 f_favail; unsigned long f_fsid; unsigned long f_flag; unsigned long f_namemax; };
+#elif defined(__NetBSD__)
+struct statvfs { unsigned long f_flag; unsigned long f_bsize; unsigned long f_frsize; unsigned long f_iosize; u64 f_blocks; u64 f_bfree; u64 f_bavail; u64 f_bresvd; u64 f_files; u64 f_ffree; u64 f_favail; u64 f_fresvd; u64 f_syncreads; u64 f_syncwrites; u64 f_asyncreads; u64 f_asyncwrites; struct { i32 __fsid_val[2]; } f_fsidx; unsigned long f_fsid; unsigned long f_namemax; u32 f_owner; u64 f_spare[4]; char f_fstypename[32]; char f_mntonname[1024]; char f_mntfromname[1024]; char f_mntfromlabel[1024]; };
+#else
+struct statvfs { unsigned long f_bsize; unsigned long f_frsize; unsigned long f_blocks; unsigned long f_bfree; unsigned long f_bavail; unsigned long f_files; unsigned long f_ffree; unsigned long f_favail; unsigned long f_fsid; unsigned long f_flag; unsigned long f_namemax; int __f_spare[6]; };
+#endif
+#if !defined(__timeval_defined) && !defined(_STRUCT_TIMEVAL) && !defined(_TIMEVAL_DEFINED) && !defined(_TIMEVAL_DECLARED)
+#ifdef _WIN32
+struct timeval { long tv_sec; long tv_usec; };
+#else
+struct timeval { long tv_sec; long tv_usec; };
+#endif
+#endif
+typedef struct timeval timeval;
+struct rusage { struct timeval ru_utime; struct timeval ru_stime; long ru_maxrss; long ru_ixrss; long ru_idrss; long ru_isrss; long ru_minflt; long ru_majflt; long ru_nswap; long ru_inblock; long ru_oublock; long ru_msgsnd; long ru_msgrcv; long ru_nsignals; long ru_nvcsw; long ru_nivcsw;
+#if defined(__linux__) && defined(CUSTOM_DEFINE_musl)
+long __reserved[16];
+#endif
+};
+#if !defined(_STRUCT_TIMESPEC) && !defined(_TIMESPEC_DEFINED) && !defined(_TIMESPEC_DECLARED) && !defined(__timespec_defined)
+#ifdef _WIN32
+struct timespec { i64 tv_sec; long tv_nsec; };
+#else
+struct timespec { long tv_sec; long tv_nsec; };
+#endif
+#endif
+typedef struct timespec timespec;
+#if !defined(_CLOCK_T) && !defined(__clock_t_defined) && !defined(_CLOCK_T_DECLARED) && !defined(_CLOCK_T_DEFINED)
+typedef long clock_t;
+#endif
+#ifndef CLOCKS_PER_SEC
+#ifdef _WIN32
+#define CLOCKS_PER_SEC 1000
+#else
+#define CLOCKS_PER_SEC 1000000
+#endif
+#endif
+i64 clock(void);
+#ifndef _WIN32
+i32 clock_gettime(i32 clock_id, void* tp);
+#endif
+#if defined(__APPLE__) && !defined(_MACH_TASK_INFO_H_)
+typedef unsigned int task_t;
+#pragma pack(push, 4)
+struct task_basic_info { i32 suspend_count; u64 virtual_size; u64 resident_size; struct { i32 seconds; i32 microseconds; } user_time; struct { i32 seconds; i32 microseconds; } system_time; i32 policy; };
+#pragma pack(pop)
+#endif
+#ifdef __APPLE__
+typedef struct mach_timebase_info_data_t { u32 numer; u32 denom; } mach_timebase_info_data_t;
+#endif
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+struct utsname { char sysname[256]; char nodename[256]; char release[256]; char version[256]; char machine[256]; };
+#else
+struct utsname { char sysname[65]; char nodename[65]; char release[65]; char version[65]; char machine[65]; char domainname[65]; };
+#endif
+#ifdef __FreeBSD__
+int __xuname(int, void*);
+static inline int uname(struct utsname* name) { return __xuname((int)sizeof(name->sysname), (void*)name); }
+#endif
+#ifdef _WIN32
+struct stat { u32 st_dev; u16 st_ino; u16 st_mode; i16 st_nlink; i16 st_uid; i16 st_gid; u32 st_rdev; long st_size; i64 st_atime; i64 st_mtime; i64 st_ctime; };
+#elif defined(__APPLE__)
+struct stat { int st_dev; unsigned short st_mode; unsigned short st_nlink; u64 st_ino; u32 st_uid; u32 st_gid; int st_rdev; i64 st_atime; i64 st_atimensec; i64 st_mtime; i64 st_mtimensec; i64 st_ctime; i64 st_ctimensec; i64 st_birthtime; i64 st_birthtimensec; i64 st_size; i64 st_blocks; int st_blksize; u32 st_flags; u32 st_gen; int st_lspare; i64 st_qspare[2]; };
+#elif defined(__linux__)
+#if defined(__x86_64__) && !defined(__ILP32__)
+struct stat { u64 st_dev; u64 st_ino; u64 st_nlink; u32 st_mode; u32 st_uid; u32 st_gid; int __pad0; u64 st_rdev; i64 st_size; i64 st_blksize; i64 st_blocks; i64 st_atime; i64 st_atimensec; i64 st_mtime; i64 st_mtimensec; i64 st_ctime; i64 st_ctimensec; i64 __glibc_reserved[3]; };
+#elif defined(__s390x__)
+struct stat { u64 st_dev; u64 st_ino; u64 st_nlink; u32 st_mode; u32 st_uid; u32 st_gid; int __glibc_reserved0; u64 st_rdev; i64 st_size; i64 st_atime; unsigned long st_atimensec; i64 st_mtime; unsigned long st_mtimensec; i64 st_ctime; unsigned long st_ctimensec; i64 st_blksize; i64 st_blocks; i64 __glibc_reserved[3]; };
+#elif defined(__aarch64__) || (defined(__riscv) && __riscv_xlen == 64) || defined(__loongarch_lp64)
+struct stat { u64 st_dev; u64 st_ino; u32 st_mode; u32 st_nlink; u32 st_uid; u32 st_gid; u64 st_rdev; unsigned long __pad1; i64 st_size; int st_blksize; int __pad2; i64 st_blocks; i64 st_atime; i64 st_atimensec; i64 st_mtime; i64 st_mtimensec; i64 st_ctime; i64 st_ctimensec; unsigned int __glibc_reserved[2]; };
+#elif defined(__i386__) || defined(__arm__)
+struct stat { u64 st_dev; unsigned short __pad1; unsigned long st_ino; u32 st_mode; unsigned long st_nlink; u32 st_uid; u32 st_gid; u64 st_rdev; unsigned short __pad2; long st_size; long st_blksize; long st_blocks; long st_atime; unsigned long st_atimensec; long st_mtime; unsigned long st_mtimensec; long st_ctime; unsigned long st_ctimensec; unsigned long __glibc_reserved4; unsigned long __glibc_reserved5; };
+#else
+#error unsupported Linux struct stat layout for this architecture
+#endif
+#elif defined(_WIN32)
+struct stat { u64 st_dev; u64 st_ino; u32 st_mode; u64 st_nlink; u32 st_uid; u32 st_gid; u64 st_rdev; u64 st_size; int st_atime; int st_mtime; int st_ctime; };
+#elif defined(__FreeBSD__)
+#if defined(__i386__)
+struct stat { u64 st_dev; u64 st_ino; u64 st_nlink; u16 st_mode; i16 st_bsdflags; u32 st_uid; u32 st_gid; i32 st_padding1; u64 st_rdev; i32 st_atim_ext; i64 st_atime; long st_atimensec; i32 st_mtim_ext; i64 st_mtime; long st_mtimensec; i32 st_ctim_ext; i64 st_ctime; long st_ctimensec; i32 st_btim_ext; i64 st_birthtime; long st_birthtimensec; i64 st_size; i64 st_blocks; i32 st_blksize; u32 st_flags; u64 st_gen; u64 st_filerev; u64 st_spare[9]; };
+#else
+struct stat { u64 st_dev; u64 st_ino; u64 st_nlink; u16 st_mode; i16 st_bsdflags; u32 st_uid; u32 st_gid; i32 st_padding1; u64 st_rdev; i64 st_atime; long st_atimensec; i64 st_mtime; long st_mtimensec; i64 st_ctime; long st_ctimensec; i64 st_birthtime; long st_birthtimensec; i64 st_size; i64 st_blocks; i32 st_blksize; u32 st_flags; u64 st_gen; u64 st_filerev; u64 st_spare[9]; };
+#endif
+#elif defined(__OpenBSD__)
+struct stat { u32 st_mode; i32 st_dev; u64 st_ino; u32 st_nlink; u32 st_uid; u32 st_gid; i32 st_rdev; i64 st_atime; long st_atimensec; i64 st_mtime; long st_mtimensec; i64 st_ctime; long st_ctimensec; i64 st_size; i64 st_blocks; i32 st_blksize; u32 st_flags; u32 st_gen; i64 __st_birthtime; long __st_birthtimensec; };
+#elif defined(__NetBSD__)
+struct stat { u64 st_dev; u32 st_mode; u64 st_ino; u32 st_nlink; u32 st_uid; u32 st_gid; u64 st_rdev; i64 st_atime; long st_atimensec; i64 st_mtime; long st_mtimensec; i64 st_ctime; long st_ctimensec; i64 st_birthtime; long st_birthtimensec; i64 st_size; i64 st_blocks; i32 st_blksize; u32 st_flags; u32 st_gen; u32 st_spare[2]; };
+#elif defined(__DragonFly__)
+struct stat { u64 st_ino; u32 st_nlink; u32 st_dev; u16 st_mode; u16 st_padding1; u32 st_uid; u32 st_gid; u32 st_rdev; i64 st_atime; long st_atimensec; i64 st_mtime; long st_mtimensec; i64 st_ctime; long st_ctimensec; i64 st_size; i64 st_blocks; u32 __old_st_blksize; u32 st_flags; u32 st_gen; i32 st_lspare; i64 st_blksize; i64 st_qspare2; };
+#elif defined(__sun)
+#if defined(_LP64)
+struct stat { u64 st_dev; u64 st_ino; u32 st_mode; u32 st_nlink; u32 st_uid; u32 st_gid; u64 st_rdev; i64 st_size; long st_atime; long st_atimensec; long st_mtime; long st_mtimensec; long st_ctime; long st_ctimensec; long st_blksize; i64 st_blocks; char st_fstype[16]; };
+#else
+struct stat { unsigned long st_dev; long st_pad1[3]; unsigned long st_ino; u32 st_mode; u32 st_nlink; u32 st_uid; u32 st_gid; unsigned long st_rdev; long st_pad2[2]; long st_size; long st_pad3; long st_atime; long st_atimensec; long st_mtime; long st_mtimensec; long st_ctime; long st_ctimensec; long st_blksize; long st_blocks; char st_fstype[16]; long st_pad4[8]; };
+#endif
+#elif defined(__QNX__) || defined(__QNXNTO__)
+#if _FILE_OFFSET_BITS - 0 == 64
+struct stat { u64 st_ino; i64 st_size; u64 st_dev; u64 st_rdev; u32 st_uid; u32 st_gid; long st_mtime; long st_atime; long st_ctime; u32 st_mode; u32 st_nlink; long st_blocksize; i32 st_nblocks; long st_blksize; i64 st_blocks; };
+#elif defined(__BIGENDIAN__)
+struct stat { unsigned long st_ino_hi; unsigned long st_ino; long st_size_hi; long st_size; unsigned long st_dev; unsigned long st_rdev; u32 st_uid; u32 st_gid; long st_mtime; long st_atime; long st_ctime; u32 st_mode; u32 st_nlink; long st_blocksize; i32 st_nblocks; long st_blksize; long st_blocks_hi; long st_blocks; };
+#else
+struct stat { unsigned long st_ino; unsigned long st_ino_hi; long st_size; long st_size_hi; unsigned long st_dev; unsigned long st_rdev; u32 st_uid; u32 st_gid; long st_mtime; long st_atime; long st_ctime; u32 st_mode; u32 st_nlink; long st_blocksize; i32 st_nblocks; long st_blksize; long st_blocks; long st_blocks_hi; };
+#endif
+#else
+#error unsupported headerless Unix struct stat layout for this platform
+#endif
+#if !defined(_STRUCT_TM) && !defined(_TM_DEFINED) && !defined(_TM_DECLARED) && !defined(__tm_defined)
+#ifdef _WIN32
+struct tm { int tm_sec; int tm_min; int tm_hour; int tm_mday; int tm_mon; int tm_year; int tm_wday; int tm_yday; int tm_isdst; };
+#else
+struct tm { int tm_sec; int tm_min; int tm_hour; int tm_mday; int tm_mon; int tm_year; int tm_wday; int tm_yday; int tm_isdst; long tm_gmtoff; const char* tm_zone; };
+#endif
+#endif
+typedef struct tm tm;
+struct utimbuf { time_t actime; time_t modtime; };
+#if !defined(_MODE_T) && !defined(__mode_t_defined) && !defined(_MODE_T_DECLARED)
+typedef u32 mode_t;
+#endif
+#if defined(__APPLE__)
+struct termios { size_t c_iflag; size_t c_oflag; size_t c_cflag; size_t c_lflag; u8 c_cc[20]; size_t c_ispeed; size_t c_ospeed; };
+#elif defined(__linux__) || defined(__ANDROID__)
+struct termios { int c_iflag; int c_oflag; int c_cflag; int c_lflag; u8 c_line; u8 c_cc[32]; int c_ispeed; int c_ospeed; };
+#elif defined(__sun)
+struct termios { int c_iflag; int c_oflag; int c_cflag; int c_lflag; u8 c_cc[20]; };
+#elif defined(__QNX__) || defined(__QNXNTO__)
+struct termios { int c_iflag; int c_oflag; int c_cflag; int c_lflag; u8 c_cc[20]; u32 reserved[3]; int c_ispeed; int c_ospeed; };
+#else
+struct termios { int c_iflag; int c_oflag; int c_cflag; int c_lflag; u8 c_cc[20]; int c_ispeed; int c_ospeed; };
+#endif
+typedef struct termios termios;
+#define STDIN_FILENO 0
+#define STDOUT_FILENO 1
+#define STDERR_FILENO 2
+#define F_OK 0
+#define WEXITSTATUS(status) (((status) >> 8) & 0xff)
+#define WTERMSIG(status) ((status) & 0x7f)
+#define WIFEXITED(status) (WTERMSIG(status) == 0)
+#define WIFSIGNALED(status) ((((status) & 0x7f) + 1) >= 2)
+#define WNOHANG 1
+#define LOCK_SH 1
+#define LOCK_EX 2
+#define LOCK_NB 4
+#define LOCK_UN 8
+#define EIO 5
+#define ENXIO 6
+#define E2BIG 7
+#define EBADF 9
+#define ECHILD 10
+#define ENOMEM 12
+#define EEXIST 17
+#define EXDEV 18
+#define ENODEV 19
+#define ENOTDIR 20
+#define EISDIR 21
+#define ENFILE 23
+#define EMFILE 24
+#define ENOTTY 25
+#define ETXTBSY 26
+#define EFBIG 27
+#define ENOSPC 28
+#define ESPIPE 29
+#define EROFS 30
+#define EMLINK 31
+#define EPIPE 32
+#define EDOM 33
+#define ERANGE 34
+#define EPERM 1
+#define ENOENT 2
+#define ESRCH 3
+#define EACCES 13
+#define RUSAGE_SELF 0
+#ifdef __APPLE__
+#define O_DIRECTORY 0x00100000
+#define O_NOFOLLOW 0x00000100
+#define AT_FDCWD -2
+#define AT_REMOVEDIR 0x0080
+#define VM_FLAGS_ANYWHERE 1
+#define VM_FLAGS_FIXED 0
+#define VM_FLAGS_OVERWRITE 0x4000
+#define VM_INHERIT_NONE 2
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_NONBLOCK 0x0004
+#define O_APPEND 0x0008
+#define O_SYNC 0x0080
+#define O_CREAT 0x0200
+#define O_TRUNC 0x0400
+#define O_EXCL 0x0800
+#define O_NOCTTY 0x20000
+#define O_CLOEXEC 0x01000000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 8
+#define F_SETLKW 9
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_UNLCK 2
+#define F_WRLCK 3
+#define EFAULT 14
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 35
+#define EWOULDBLOCK 35
+#define EINPROGRESS 36
+#define EBUSY 16
+#define EDEADLK 11
+#define ETIMEDOUT 60
+#define EPROTONOSUPPORT 43
+#define EAFNOSUPPORT 47
+#define EADDRNOTAVAIL 49
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 6
+#define _SC_PAGESIZE 29
+#define _SC_NPROCESSORS_ONLN 58
+#define _SC_PHYS_PAGES 200
+#ifndef KERN_SUCCESS
+#define KERN_SUCCESS 0
+#endif
+#ifndef MACH_TASK_BASIC_INFO_COUNT
+#define MACH_TASK_BASIC_INFO_COUNT 12
+#endif
+#ifndef TASK_BASIC_INFO
+#if defined(__arm__) || defined(__arm64__)
+#define TASK_BASIC_INFO 18
+#elif defined(__LP64__)
+#define TASK_BASIC_INFO 5
+#else
+#define TASK_BASIC_INFO 4
+#endif
+#endif
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x1000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x0010
+#define EVFILT_READ (-1)
+#define EVFILT_WRITE (-2)
+#define EV_ADD 0x0001
+#define EV_DELETE 0x0002
+#define EV_ENABLE 0x0004
+#define EV_DISABLE 0x0008
+#define EV_ONESHOT 0x0010
+#define EV_CLEAR 0x0020
+#define EV_RECEIPT 0x0040
+#define EV_DISPATCH 0x0080
+#define EV_EOF 0x8000
+#define EV_ERROR 0x4000
+#define EV_SET(kevp, a, b, c, d, e, f) do { struct kevent* __kevp = (struct kevent*)(kevp); __kevp->ident = (uintptr_t)(a); __kevp->filter = (b); __kevp->flags = (c); __kevp->fflags = (d); __kevp->data = (intptr_t)(e); __kevp->udata = (void*)(f); } while (0)
+#define EVFILT_AIO (-3)
+#define EVFILT_VNODE (-4)
+#define EVFILT_PROC (-5)
+#define EVFILT_SIGNAL (-6)
+#define EVFILT_TIMER (-7)
+#define EVFILT_MACHPORT (-8)
+#define EVFILT_FS (-9)
+#define EVFILT_USER (-10)
+#define EVFILT_VM (-12)
+#define EVFILT_EXCEPT (-15)
+#define EVFILT_SYSCOUNT 18
+#define EV_UDATA_SPECIFIC 0x0100
+#define EV_DISPATCH2 (EV_DISPATCH | EV_UDATA_SPECIFIC)
+#define EV_VANISHED 0x0200
+#define EV_SYSFLAGS 0xF000
+#define EV_FLAG0 0x1000
+#define EV_FLAG1 0x2000
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 1
+#define BRKINT 2
+#define PARMRK 8
+#define INPCK 16
+#define ISTRIP 32
+#define ICRNL 256
+#define IXON 512
+#define OPOST 1
+#define CS8 768
+#define ISIG 128
+#define ICANON 256
+#define ECHO 8
+#define IEXTEN 1024
+#define TOSTOP 4194304
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 2
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 30
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define SO_NOSIGPIPE 0x1022
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { off_t l_start; off_t l_len; pid_t l_pid; short l_type; short l_whence; };
+#elif defined(_WIN32)
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_APPEND 0x0008
+#define O_CREAT 0x0100
+#define O_TRUNC 0x0200
+#define O_EXCL 0x0400
+#define O_BINARY 0x8000
+#define _O_BINARY 0x8000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define FD_CLOEXEC 1
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 11
+#define EWOULDBLOCK 11
+#define EINPROGRESS 10036
+#define EBUSY 16
+#define EDEADLK 36
+#define ETIMEDOUT 10060
+#define EPROTONOSUPPORT 10043
+#define EAFNOSUPPORT 10047
+#define EADDRNOTAVAIL 10049
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 1
+#define _SC_PAGESIZE 30
+#define FIONREAD 0x4004667f
+#define FIONBIO 0x8004667eU
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IREAD 0000400
+#define S_IWRITE 0000200
+#define S_IEXEC 0000100
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 23
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#define SOCKET_ERROR (-1)
+#define WSAEWOULDBLOCK 10035
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 0x7fffffff
+#define MSG_DONTWAIT 0
+#define MSG_NOSIGNAL 0
+#define SIG_ERR ((void (*)(int))-1)
+#define GENERIC_READ 0x80000000U
+#define GENERIC_WRITE 0x40000000U
+#define FILE_SHARE_READ 0x00000001U
+#define FILE_SHARE_WRITE 0x00000002U
+#define FILE_SHARE_DELETE 0x00000004U
+#define OPEN_EXISTING 3
+#define OPEN_ALWAYS 4
+#define FILE_ATTRIBUTE_NORMAL 0x00000080U
+#define FILE_ATTRIBUTE_DIRECTORY 0x00000010U
+#define INVALID_FILE_ATTRIBUTES 0xffffffffU
+#define LOCKFILE_FAIL_IMMEDIATELY 0x00000001U
+#define LOCKFILE_EXCLUSIVE_LOCK 0x00000002U
+#define MAXDWORD 0xffffffffU
+#define MEM_COMMIT 0x00001000U
+#define MEM_RESERVE 0x00002000U
+#define PAGE_READWRITE 0x04U
+#define PAGE_EXECUTE_READ 0x20U
+#define TLS_OUT_OF_INDEXES 0xffffffffU
+#define TRUE 1
+#define FALSE 0
+#define INFINITE 0xffffffffU
+#define INVALID_HANDLE_VALUE ((void*)-1)
+#define STD_INPUT_HANDLE 0xfffffff6U
+#define STD_OUTPUT_HANDLE 0xfffffff5U
+#define STD_ERROR_HANDLE 0xfffffff4U
+#define ENABLE_PROCESSED_INPUT 0x0001
+#define ENABLE_LINE_INPUT 0x0002
+#define ENABLE_ECHO_INPUT 0x0004
+#define ENABLE_WINDOW_INPUT 0x0008
+#define ENABLE_MOUSE_INPUT 0x0010
+#define ENABLE_EXTENDED_FLAGS 0x0080
+#define STARTF_USESTDHANDLES 0x00000100U
+#define CREATE_NEW_PROCESS_GROUP 0x00000200U
+#define CREATE_UNICODE_ENVIRONMENT 0x00000400U
+#define NORMAL_PRIORITY_CLASS 0x00000020U
+#define CREATE_NO_WINDOW 0x08000000U
+#define HANDLE_FLAG_INHERIT 0x00000001U
+#define CTRL_BREAK_EVENT 1
+#define STILL_ACTIVE 259
+#define KEY_EVENT 0x0001
+#define MOUSE_EVENT 0x0002
+#define WINDOW_BUFFER_SIZE_EVENT 0x0004
+#define MENU_EVENT 0x0008
+#define FOCUS_EVENT 0x0010
+#define MOUSE_MOVED 0x0001
+#define DOUBLE_CLICK 0x0002
+#define MOUSE_WHEELED 0x0004
+#define VK_BACK 0x08
+#define VK_RETURN 0x0d
+#define VK_PRIOR 0x21
+#define VK_NEXT 0x22
+#define VK_END 0x23
+#define VK_HOME 0x24
+#define VK_LEFT 0x25
+#define VK_UP 0x26
+#define VK_RIGHT 0x27
+#define VK_DOWN 0x28
+#define VK_INSERT 0x2d
+#define VK_DELETE 0x2e
+#define ERROR_ACCESS_DENIED 5
+#define ERROR_CLASS_ALREADY_EXISTS 1410
+#define HWND_MESSAGE ((void*)-3)
+#define MB_ERR_INVALID_CHARS 0x00000008U
+#define GMEM_MOVEABLE 0x0002U
+#define CF_UNICODETEXT 13
+#elif defined(__FreeBSD__)
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_NONBLOCK 0x0004
+#define O_APPEND 0x0008
+#define O_SYNC 0x0080
+#define O_CREAT 0x0200
+#define O_TRUNC 0x0400
+#define O_EXCL 0x0800
+#define O_NOCTTY 0x8000
+#define O_CLOEXEC 0x00100000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 12
+#define F_SETLKW 13
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_UNLCK 2
+#define F_WRLCK 3
+#define EFAULT 14
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 35
+#define EWOULDBLOCK 35
+#define EINPROGRESS 36
+#define EBUSY 16
+#define EDEADLK 11
+#define ETIMEDOUT 60
+#define EPROTONOSUPPORT 43
+#define EAFNOSUPPORT 47
+#define EADDRNOTAVAIL 49
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 4
+#define _SC_PAGESIZE 47
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x1000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x0
+#define EVFILT_READ (-1)
+#define EVFILT_WRITE (-2)
+#define EV_ADD 0x0001
+#define EV_DELETE 0x0002
+#define EV_ENABLE 0x0004
+#define EV_DISABLE 0x0008
+#define EV_ONESHOT 0x0010
+#define EV_CLEAR 0x0020
+#define EV_RECEIPT 0x0040
+#define EV_DISPATCH 0x0080
+#define EV_EOF 0x8000
+#define EV_ERROR 0x4000
+#define EV_SET(kevp, a, b, c, d, e, f) do { struct kevent* __kevp = (struct kevent*)(kevp); __kevp->ident = (uintptr_t)(a); __kevp->filter = (b); __kevp->flags = (c); __kevp->fflags = (d); __kevp->data = (intptr_t)(e); __kevp->udata = (void*)(f); } while (0)
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 1
+#define BRKINT 2
+#define PARMRK 8
+#define INPCK 16
+#define ISTRIP 32
+#define ICRNL 256
+#define IXON 512
+#define OPOST 1
+#define CS8 768
+#define ISIG 128
+#define ICANON 256
+#define ECHO 8
+#define IEXTEN 1024
+#define TOSTOP 4194304
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 28
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#if defined(__FreeBSD__)
+#define SOCK_NONBLOCK 0x20000000
+#endif
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_REUSEPORT 0x0200
+#define SO_NOSIGPIPE 0x0800
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x00020000
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { off_t l_start; off_t l_len; pid_t l_pid; short l_type; short l_whence; int l_sysid; };
+#define O_NOFOLLOW 0x0100
+#define O_DIRECTORY 0x00020000
+#define AT_FDCWD -100
+#define AT_REMOVEDIR 0x0800
+#define _SC_NPROCESSORS_ONLN 58
+#define _SC_PHYS_PAGES 121
+#elif defined(__OpenBSD__)
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_NONBLOCK 0x0004
+#define O_APPEND 0x0008
+#define O_SYNC 0x0080
+#define O_CREAT 0x0200
+#define O_TRUNC 0x0400
+#define O_EXCL 0x0800
+#define O_NOCTTY 0x8000
+#define O_CLOEXEC 0x10000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 8
+#define F_SETLKW 9
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_UNLCK 2
+#define F_WRLCK 3
+#define EFAULT 14
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 35
+#define EWOULDBLOCK 35
+#define EINPROGRESS 36
+#define EBUSY 16
+#define EDEADLK 11
+#define ETIMEDOUT 60
+#define EPROTONOSUPPORT 43
+#define EAFNOSUPPORT 47
+#define EADDRNOTAVAIL 49
+#define EAI_SYSTEM -11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 3
+#define _SC_PAGESIZE 28
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x1000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x2
+#define EVFILT_READ (-1)
+#define EVFILT_WRITE (-2)
+#define EV_ADD 0x0001
+#define EV_DELETE 0x0002
+#define EV_ENABLE 0x0004
+#define EV_DISABLE 0x0008
+#define EV_ONESHOT 0x0010
+#define EV_CLEAR 0x0020
+#define EV_RECEIPT 0x0040
+#define EV_DISPATCH 0x0080
+#define EV_EOF 0x8000
+#define EV_ERROR 0x4000
+#define EV_SET(kevp, a, b, c, d, e, f) do { struct kevent* __kevp = (struct kevent*)(kevp); __kevp->ident = (uintptr_t)(a); __kevp->filter = (b); __kevp->flags = (c); __kevp->fflags = (d); __kevp->data = (intptr_t)(e); __kevp->udata = (void*)(f); } while (0)
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 1
+#define BRKINT 2
+#define PARMRK 8
+#define INPCK 16
+#define ISTRIP 32
+#define ICRNL 256
+#define IXON 512
+#define OPOST 1
+#define CS8 768
+#define ISIG 128
+#define ICANON 256
+#define ECHO 8
+#define IEXTEN 1024
+#define TOSTOP 4194304
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 24
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#if defined(__FreeBSD__)
+#define SOCK_NONBLOCK 0x20000000
+#endif
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_REUSEPORT 0x0200
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x0400
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { off_t l_start; off_t l_len; pid_t l_pid; short l_type; short l_whence; };
+#define O_NOFOLLOW 0x0100
+#define O_DIRECTORY 0x20000
+#define AT_FDCWD -100
+#define AT_REMOVEDIR 0x08
+#define _SC_NPROCESSORS_ONLN 503
+#define _SC_PHYS_PAGES 500
+#elif defined(__NetBSD__)
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_NONBLOCK 0x0004
+#define O_APPEND 0x0008
+#define O_SYNC 0x0080
+#define O_CREAT 0x0200
+#define O_TRUNC 0x0400
+#define O_EXCL 0x0800
+#define O_NOCTTY 0x8000
+#define O_CLOEXEC 0x00400000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 8
+#define F_SETLKW 9
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_UNLCK 2
+#define F_WRLCK 3
+#define EFAULT 14
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 35
+#define EWOULDBLOCK 35
+#define EINPROGRESS 36
+#define EBUSY 16
+#define EDEADLK 11
+#define ETIMEDOUT 60
+#define EPROTONOSUPPORT 43
+#define EAFNOSUPPORT 47
+#define EADDRNOTAVAIL 49
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 3
+#define _SC_PAGESIZE 28
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x1000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x4
+#define EVFILT_READ (-1)
+#define EVFILT_WRITE (-2)
+#define EV_ADD 0x0001
+#define EV_DELETE 0x0002
+#define EV_ENABLE 0x0004
+#define EV_DISABLE 0x0008
+#define EV_ONESHOT 0x0010
+#define EV_CLEAR 0x0020
+#define EV_RECEIPT 0x0040
+#define EV_DISPATCH 0x0080
+#define EV_EOF 0x8000
+#define EV_ERROR 0x4000
+#define EV_SET(kevp, a, b, c, d, e, f) do { struct kevent* __kevp = (struct kevent*)(kevp); __kevp->ident = (uintptr_t)(a); __kevp->filter = (b); __kevp->flags = (c); __kevp->fflags = (d); __kevp->data = (intptr_t)(e); __kevp->udata = (void*)(f); } while (0)
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 1
+#define BRKINT 2
+#define PARMRK 8
+#define INPCK 16
+#define ISTRIP 32
+#define ICRNL 256
+#define IXON 512
+#define OPOST 1
+#define CS8 768
+#define ISIG 128
+#define ICANON 256
+#define ECHO 8
+#define IEXTEN 1024
+#define TOSTOP 4194304
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 24
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#if defined(__FreeBSD__)
+#define SOCK_NONBLOCK 0x20000000
+#endif
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_REUSEPORT 0x0200
+#define SO_NOSIGPIPE 0x0800
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x0400
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { off_t l_start; off_t l_len; pid_t l_pid; short l_type; short l_whence; };
+#define O_NOFOLLOW 0x0100
+#define O_DIRECTORY 0x00200000
+#define AT_FDCWD -100
+#define AT_REMOVEDIR 0x800
+#define _SC_NPROCESSORS_ONLN 1002
+#define _SC_PHYS_PAGES 121
+#elif defined(__DragonFly__)
+#define O_RDONLY 0x0000
+#define O_WRONLY 0x0001
+#define O_RDWR 0x0002
+#define O_NONBLOCK 0x0004
+#define O_APPEND 0x0008
+#define O_SYNC 0x0080
+#define O_CREAT 0x0200
+#define O_TRUNC 0x0400
+#define O_EXCL 0x0800
+#define O_NOCTTY 0x8000
+#define O_CLOEXEC 0x00020000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 8
+#define F_SETLKW 9
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_UNLCK 2
+#define F_WRLCK 3
+#define EFAULT 14
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 35
+#define EWOULDBLOCK 35
+#define EINPROGRESS 36
+#define EBUSY 16
+#define EDEADLK 11
+#define ETIMEDOUT 60
+#define EPROTONOSUPPORT 43
+#define EAFNOSUPPORT 47
+#define EADDRNOTAVAIL 49
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 4
+#define _SC_PAGESIZE 47
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x1000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x0
+#define EVFILT_READ (-1)
+#define EVFILT_WRITE (-2)
+#define EV_ADD 0x0001
+#define EV_DELETE 0x0002
+#define EV_ENABLE 0x0004
+#define EV_DISABLE 0x0008
+#define EV_ONESHOT 0x0010
+#define EV_CLEAR 0x0020
+#define EV_RECEIPT 0x0040
+#define EV_DISPATCH 0x0080
+#define EV_EOF 0x8000
+#define EV_ERROR 0x4000
+#define EV_SET(kevp, a, b, c, d, e, f) do { struct kevent* __kevp = (struct kevent*)(kevp); __kevp->ident = (uintptr_t)(a); __kevp->filter = (b); __kevp->flags = (c); __kevp->fflags = (d); __kevp->data = (intptr_t)(e); __kevp->udata = (void*)(f); } while (0)
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 1
+#define BRKINT 2
+#define PARMRK 8
+#define INPCK 16
+#define ISTRIP 32
+#define ICRNL 256
+#define IXON 512
+#define OPOST 1
+#define CS8 768
+#define ISIG 128
+#define ICANON 256
+#define ECHO 8
+#define IEXTEN 1024
+#define TOSTOP 4194304
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 28
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#if defined(__FreeBSD__)
+#define SOCK_NONBLOCK 0x20000000
+#endif
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_REUSEPORT 0x0200
+#define SO_NOSIGPIPE 0x0800
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x0400
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { off_t l_start; off_t l_len; pid_t l_pid; short l_type; short l_whence; };
+#define O_NOFOLLOW 0x0100
+#define O_DIRECTORY 0x08000000
+#define AT_FDCWD 0xFFFAFDCD
+#define AT_REMOVEDIR 2
+#define _SC_NPROCESSORS_ONLN 58
+#define _SC_PHYS_PAGES 121
+#elif defined(__sun)
+#define O_RDONLY 0
+#define O_WRONLY 1
+#define O_RDWR 2
+#define O_APPEND 0x08
+#define O_SYNC 0x10
+#define O_NONBLOCK 0x80
+#define O_CREAT 0x100
+#define O_TRUNC 0x200
+#define O_EXCL 0x400
+#define O_NOCTTY 0x800
+#define O_CLOEXEC 0x800000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 6
+#define F_SETLKW 7
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_WRLCK 2
+#define F_UNLCK 3
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 11
+#define EWOULDBLOCK EAGAIN
+#define EINPROGRESS 150
+#define EBUSY 16
+#define EDEADLK 45
+#define ETIMEDOUT 145
+#define EPROTONOSUPPORT 120
+#define EAFNOSUPPORT 124
+#define EADDRNOTAVAIL 126
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 4
+#define _SC_PAGESIZE 11
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x100
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x4
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ (('T' << 8) | 104)
+#define TCSANOW (('T' << 8) | 14)
+#define TCSADRAIN (('T' << 8) | 15)
+#define TCSAFLUSH (('T' << 8) | 16)
+#define IGNBRK 0000001
+#define BRKINT 0000002
+#define PARMRK 0000010
+#define INPCK 0000020
+#define ISTRIP 0000040
+#define ICRNL 0000400
+#define IXON 0002000
+#define OPOST 0000001
+#define CS8 0000060
+#define ISIG 0000001
+#define ICANON 0000002
+#define ECHO 0000010
+#define IEXTEN 0100000
+#define TOSTOP 0000400
+#define VMIN 4
+#define VTIME 5
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 26
+#define SOCK_STREAM 2
+#define SOCK_DGRAM 1
+#define SOCK_RAW 4
+#define SOCK_SEQPACKET 6
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 0x10
+#define IP_MULTICAST_TTL 0x11
+#define IP_MULTICAST_LOOP 0x12
+#define IP_ADD_MEMBERSHIP 0x13
+#define IP_DROP_MEMBERSHIP 0x14
+#define IPV6_MULTICAST_IF 0x6
+#define IPV6_MULTICAST_HOPS 0x7
+#define IPV6_MULTICAST_LOOP 0x8
+#define IPV6_ADD_MEMBERSHIP 0x9
+#define IPV6_JOIN_GROUP 0x9
+#define IPV6_DROP_MEMBERSHIP 0xa
+#define IPV6_LEAVE_GROUP 0xa
+#define IPV6_V6ONLY 0x27
+#define AI_PASSIVE 0x0008
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x200
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { short l_type; short l_whence; off_t l_start; off_t l_len; int l_sysid; pid_t l_pid; long l_pad[4]; };
+#elif defined(__QNX__) || defined(__QNXNTO__)
+#define O_RDONLY 000000
+#define O_WRONLY 000001
+#define O_RDWR 000002
+#define O_APPEND 000010
+#define O_SYNC 000040
+#define O_NONBLOCK 000200
+#define O_CREAT 000400
+#define O_TRUNC 001000
+#define O_EXCL 002000
+#define O_NOCTTY 004000
+#define O_CLOEXEC 020000
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 6
+#define F_SETLKW 7
+#define FD_CLOEXEC 1
+#define F_RDLCK 1
+#define F_WRLCK 2
+#define F_UNLCK 3
+#define EINTR 4
+#define EINVAL 22
+#define EAGAIN 11
+#define EWOULDBLOCK EAGAIN
+#define EINPROGRESS 236
+#define EBUSY 16
+#define EDEADLK 45
+#define ETIMEDOUT 260
+#define EPROTONOSUPPORT 243
+#define EAFNOSUPPORT 247
+#define EADDRNOTAVAIL 249
+#define EAI_SYSTEM 11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 2
+#define _SC_PAGESIZE 11
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x00080000
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define FIONREAD 0x4004667f
+#define TIOCGWINSZ 0x40087468
+#define TCSANOW 0x0001
+#define TCSADRAIN 0x0002
+#define TCSAFLUSH 0x0004
+#define IGNBRK 0x00000001
+#define BRKINT 0x00000002
+#define PARMRK 0x00000008
+#define INPCK 0x00000010
+#define ISTRIP 0x00000020
+#define ICRNL 0x00000100
+#define IXON 0x00000400
+#define OPOST 0x00000001
+#define CS8 0x30
+#define ISIG 0x00000001
+#define ICANON 0x00000002
+#define ECHO 0x00000008
+#define IEXTEN 0x00008000
+#define TOSTOP 0x00000100
+#define VMIN 16
+#define VTIME 17
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 0
+#define S_IFMT 0170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 24
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 0xffff
+#define SO_DEBUG 0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER 0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_SNDBUF 0x1001
+#define SO_RCVBUF 0x1002
+#define SO_SNDLOWAT 0x1003
+#define SO_RCVLOWAT 0x1004
+#define SO_SNDTIMEO 0x1005
+#define SO_RCVTIMEO 0x1006
+#define SO_ERROR 0x1007
+#define SO_TYPE 0x1008
+#define TCP_NODELAY 1
+#define IP_HDRINCL 2
+#define IP_MULTICAST_IF 9
+#define IP_MULTICAST_TTL 10
+#define IP_MULTICAST_LOOP 11
+#define IP_ADD_MEMBERSHIP 12
+#define IP_DROP_MEMBERSHIP 13
+#define IPV6_MULTICAST_IF 9
+#define IPV6_MULTICAST_HOPS 10
+#define IPV6_MULTICAST_LOOP 11
+#define IPV6_ADD_MEMBERSHIP 12
+#define IPV6_JOIN_GROUP 12
+#define IPV6_DROP_MEMBERSHIP 13
+#define IPV6_LEAVE_GROUP 13
+#define IPV6_V6ONLY 27
+#define AI_PASSIVE 0x00000001
+#define SOMAXCONN 128
+#define MSG_DONTWAIT 0x80
+#define MSG_NOSIGNAL 0x0800
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { short l_type; short l_whence; int l_zero1; off_t l_start; off_t l_len; pid_t l_pid; unsigned int l_sysid; };
+#elif defined(__linux__) || defined(__ANDROID__)
+#define MADV_DONTNEED 4
+#if defined(__aarch64__) || defined(__arm__)
+#define O_DIRECTORY 0x4000
+#define O_NOFOLLOW 0x8000
+#else
+#define O_DIRECTORY 0x10000
+#define O_NOFOLLOW 0x20000
+#endif
+#define AT_FDCWD -100
+#define AT_REMOVEDIR 0x200
+#define O_RDONLY 0
+#define O_WRONLY 1
+#define O_RDWR 2
+#define O_CREAT 0100
+#define O_EXCL 0200
+#define O_NOCTTY 0400
+#define O_TRUNC 01000
+#define O_APPEND 02000
+#define O_NONBLOCK 04000
+#define O_SYNC 04010000
+#define O_CLOEXEC 02000000
+#define TFD_NONBLOCK O_NONBLOCK
+#define TFD_CLOEXEC O_CLOEXEC
+#define F_GETFD 1
+#define F_SETFD 2
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETLK 6
+#define F_SETLKW 7
+#define FD_CLOEXEC 1
+#define F_RDLCK 0
+#define F_WRLCK 1
+#define F_UNLCK 2
+#define EINTR 4
+#define EIO 5
+#define EBADF 9
+#define EINVAL 22
+#define EAGAIN 11
+#define EWOULDBLOCK 11
+#define ENOMEM 12
+#define EFAULT 14
+#define EINPROGRESS 115
+#define ESPIPE 29
+#define EBUSY 16
+#define EDEADLK 35
+#define ETIMEDOUT 110
+#define EOVERFLOW 75
+#define EPROTONOSUPPORT 93
+#define EAFNOSUPPORT 97
+#define EADDRNOTAVAIL 99
+#define EAI_SYSTEM -11
+#define CLOCK_REALTIME 0
+#define CLOCK_MONOTONIC 1
+#if defined(__ANDROID__)
+#define _SC_PAGESIZE 0x0027
+#define _SC_NPROCESSORS_ONLN 0x0061
+#define _SC_PHYS_PAGES 0x0062
+#define _SC_AVPHYS_PAGES 0x0063
+#else
+#define _SC_PAGESIZE 30
+#define _SC_NPROCESSORS_ONLN 84
+#define _SC_PHYS_PAGES 85
+#define _SC_AVPHYS_PAGES 86
+#endif
+#define PROT_READ 0x1
+#define PROT_WRITE 0x2
+#define PROT_EXEC 0x4
+#define MAP_SHARED 0x0001
+#define MAP_PRIVATE 0x0002
+#define MAP_FIXED 0x10
+#define MAP_ANONYMOUS 0x20
+#define MAP_ANON MAP_ANONYMOUS
+#define MAP_FAILED ((void*)-1)
+#define MS_SYNC 0x4
+#ifndef SYS_getrandom
+#if defined(__x86_64__)
+#define SYS_getrandom 318
+#elif defined(__i386__)
+#define SYS_getrandom 355
+#elif defined(__arm__)
+#define SYS_getrandom 384
+#elif defined(__aarch64__) || (defined(__riscv) && __riscv_xlen == 64) || defined(__loongarch_lp64)
+#define SYS_getrandom 278
+#else
+#define SYS_getrandom 278
+#endif
+#endif
+#define FIONREAD 0x541b
+#define TIOCGWINSZ 0x5413
+#define EPOLLIN 0x001
+#define EPOLLPRI 0x002
+#define EPOLLOUT 0x004
+#define EPOLLERR 0x008
+#define EPOLLHUP 0x010
+#define EPOLLRDHUP 0x2000
+#define EPOLLEXCLUSIVE (1U << 28)
+#define EPOLLWAKEUP (1U << 29)
+#define EPOLLONESHOT (1U << 30)
+#define EPOLLET (1U << 31)
+#define EPOLL_CTL_ADD 1
+#define EPOLL_CTL_DEL 2
+#define EPOLL_CTL_MOD 3
+#define TCSANOW 0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define IGNBRK 0000001
+#define BRKINT 0000002
+#define PARMRK 0000010
+#define INPCK 0000020
+#define ISTRIP 0000040
+#define ICRNL 0000400
+#define IXON 0002000
+#define OPOST 0000001
+#define CS8 0000060
+#define ISIG 0000001
+#define ICANON 0000002
+#define ECHO 0000010
+#define IEXTEN 0100000
+#define TOSTOP 0000400
+#define VMIN 6
+#define VTIME 5
+#define PTHREAD_PROCESS_PRIVATE 0
+#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 2
+#define S_IFMT 00170000
+#define S_IFIFO 0010000
+#define S_IFCHR 0020000
+#define S_IFDIR 0040000
+#define S_IFBLK 0060000
+#define S_IFREG 0100000
+#define S_IFLNK 0120000
+#define S_IFSOCK 0140000
+#define S_IRUSR 0000400
+#define S_IWUSR 0000200
+#define S_IXUSR 0000100
+#define S_IRGRP 0000040
+#define S_IWGRP 0000020
+#define S_IXGRP 0000010
+#define S_IROTH 0000004
+#define S_IWOTH 0000002
+#define S_IXOTH 0000001
+#define S_IRWXU 0000700
+#define S_IRWXG 0000070
+#define S_IRWXO 0000007
+#define S_ISUID 0004000
+#define S_ISGID 0002000
+#define S_ISVTX 0001000
+#ifndef EEXIST
+#define EEXIST 17
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#define S_ISLNK(m) (((m) & S_IFMT) == S_IFLNK)
+#define S_ISCHR(m) (((m) & S_IFMT) == S_IFCHR)
+#define S_ISBLK(m) (((m) & S_IFMT) == S_IFBLK)
+#define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
+#define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#endif
+#define AF_UNSPEC 0
+#define AF_UNIX 1
+#define AF_INET 2
+#define AF_INET6 10
+#define SOCK_STREAM 1
+#define SOCK_DGRAM 2
+#define SOCK_RAW 3
+#define SOCK_SEQPACKET 5
+#define SOCK_NONBLOCK 04000
+#define IPPROTO_IP 0
+#define IPPROTO_ICMP 1
+#define IPPROTO_TCP 6
+#define IPPROTO_UDP 17
+#define IPPROTO_IPV6 41
+#define IPPROTO_ICMPV6 58
+#define IPPROTO_RAW 255
+#define SOL_SOCKET 1
+#define SO_DEBUG 1
+#define SO_REUSEADDR 2
+#define SO_TYPE 3
+#define SO_ERROR 4
+#define SO_DONTROUTE 5
+#define SO_BROADCAST 6
+#define SO_SNDBUF 7
+#define SO_RCVBUF 8
+#define SO_KEEPALIVE 9
+#define SO_OOBINLINE 10
+#define SO_LINGER 13
+#define SO_REUSEPORT 15
+#define SO_RCVLOWAT 18
+#define SO_SNDLOWAT 19
+#define SO_RCVTIMEO 20
+#define SO_SNDTIMEO 21
+#define TCP_NODELAY 1
+#define TCP_DEFER_ACCEPT 9
+#define TCP_QUICKACK 12
+#define TCP_FASTOPEN 23
+#define IP_HDRINCL 3
+#define IP_MULTICAST_IF 32
+#define IP_MULTICAST_TTL 33
+#define IP_MULTICAST_LOOP 34
+#define IP_ADD_MEMBERSHIP 35
+#define IP_DROP_MEMBERSHIP 36
+#define IPV6_MULTICAST_IF 17
+#define IPV6_MULTICAST_HOPS 18
+#define IPV6_MULTICAST_LOOP 19
+#define IPV6_ADD_MEMBERSHIP 20
+#define IPV6_JOIN_GROUP 20
+#define IPV6_DROP_MEMBERSHIP 21
+#define IPV6_LEAVE_GROUP 21
+#define IPV6_V6ONLY 26
+#define AI_PASSIVE 0x0001
+#define SOMAXCONN 4096
+#define MSG_DONTWAIT 0x40
+#define MSG_NOSIGNAL 0x4000
+#define SIG_ERR ((void (*)(int))-1)
+struct flock { short l_type; short l_whence; off_t l_start; off_t l_len; pid_t l_pid; };
+#else
+#error unsupported headerless C platform constants
+#endif
+#define SIGINT 2
+#define SIGKILL 9
+#define SIGTERM 15
+#define SIGPIPE 13
+#define SIGTTOU 22
+#define SIG_DFL ((void*)0)
+#define SIG_IGN ((void*)1)
+#if defined(__linux__) || defined(__ANDROID__)
+#define SIGSTOP 19
+#define SIGCONT 18
+#define SIG_BLOCK 0
+#else
+#define SIGSTOP 17
+#define SIGCONT 19
+#define SIG_BLOCK 1
+#endif
+#if defined(__linux__) || defined(__ANDROID__)
+#define PTRACE_ATTACH 16
+#define PTRACE_DETACH 17
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+#define PT_TRACE_ME 0
+#define PT_ATTACH 10
+#define PT_DETACH 11
+#endif
+#if defined(__FreeBSD__)
+#define CTL_KERN 1
+#define CTL_VM 2
+#define KERN_PROC 14
+#define KERN_PROC_PID 1
+#define KERN_PROC_ARGS 7
+#define KERN_PROC_PATHNAME 12
+#define KERN_PROC_INC_THREAD 0x10
+#elif defined(__OpenBSD__)
+#define CTL_KERN 1
+#define CTL_VM 2
+#define KERN_PROC 66
+#define KERN_PROC_PID 1
+#define KERN_PROC_ARGS 55
+#define KERN_PROC_ARGV 1
+#define VM_UVMEXP 4
+#endif
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
+#ifndef SO_NOSIGPIPE
+#define SO_NOSIGPIPE 0
+#endif
+static inline int __v_isfinite(double x) { union { double f; u64 u; } bits = { .f = x }; return (bits.u & 0x7ff0000000000000ULL) != 0x7ff0000000000000ULL; }
+static inline int __v_signbit(double x) { union { double f; u64 u; } bits = { .f = x }; return (int)(bits.u >> 63); }
+#define isfinite(x) __v_isfinite(x)
+#define signbit(x) __v_signbit(x)
+void* memcpy(void* dest, const void* const_src, size_t n);
+i32 memcmp(const void* const_s1, const void* const_s2, size_t n);
+void* memmove(void* dest, const void* const_src, size_t n);
+void* mmap(void* addr_length, size_t length, i32 prot, i32 flags, i32 fd, ptrdiff_t offset);
+i32 mprotect(void* addr_length, size_t len, i32 prot);
+void* aligned_alloc(size_t align, size_t size);
+void exit(i32 code);
+void qsort(void* base, size_t items, size_t item_size, qsort_callback_func cb);
+size_t strlen(const char* const_s);
+i32 snprintf(char* str, size_t size, const char* const_format, ...);
+size_t fwrite(const void* const_ptr, size_t item_size, size_t items, FILE* stream);
+i32 getpid(void);
+i32 setenv(char*, char*, i32);
+size_t pthread_self(void);
+i32 pthread_mutex_init(void*, void*);
+i32 pthread_mutex_lock(void*);
+i32 pthread_mutex_unlock(void*);
+i32 fcntl(i32 fd, i32 cmd, ...);
+i32 sysconf(i32 name);
+char* getenv(const char* const_name);
+double pow(double x, double y);
+double fabs(double x);
+double floor(double x);
+double ceil(double x);
+void* v_thread_signal_stack_enter(void* stack_top, size_t stack_size);
+void v_thread_signal_stack_leave(void* alt_stack);
+#define __v_thread_signal_stack_enter(stack_top) v_thread_signal_stack_enter(stack_top, V_THREAD_STACK_SIZE)
+#define __v_thread_signal_stack_leave(alt_stack) v_thread_signal_stack_leave(alt_stack)
 #ifndef __V_architecture
 #define __V_architecture 0
 #endif
@@ -1731,7 +3623,7 @@ typedef enum {
 	closure__MemoryProtectAtrr__read_write = 1,
 } closure__MemoryProtectAtrr;
 
-typedef struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
+typedef struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
 typedef struct ArrayDataHeader ArrayDataHeader;
 typedef struct AutostrAddrStackState AutostrAddrStackState;
 typedef struct DenseArray DenseArray;
@@ -1809,34 +3701,33 @@ typedef array Array;
 
 typedef struct multi_return_u32_u32 multi_return_u32_u32;
 typedef struct multi_return_string_string multi_return_string_string;
-typedef struct multi_return_i32_i32 multi_return_i32_i32;
-typedef struct multi_return_u32_i32 multi_return_u32_i32;
-typedef struct multi_return_string_i32 multi_return_string_i32;
+typedef struct multi_return_i64_i64 multi_return_i64_i64;
+typedef struct multi_return_u32_i64 multi_return_u32_i64;
+typedef struct multi_return_string_i64 multi_return_string_i64;
 typedef struct multi_return_Array_Array multi_return_Array_Array;
-typedef struct multi_return_voidptr_i32 multi_return_voidptr_i32;
+typedef struct multi_return_voidptr_i64 multi_return_voidptr_i64;
 typedef struct multi_return_size_t_size_t multi_return_size_t_size_t;
 typedef struct multi_return_size_t_size_t_size_t_size_t_size_t multi_return_size_t_size_t_size_t_size_t_size_t;
 typedef struct multi_return_string_string_bool multi_return_string_string_bool;
 typedef struct multi_return_string_bool multi_return_string_bool;
-typedef struct multi_return_u64_i32 multi_return_u64_i32;
-typedef struct multi_return_i64_i32 multi_return_i64_i32;
-typedef struct multi_return_i32_bool multi_return_i32_bool;
-typedef struct multi_return_u32_bool_i32 multi_return_u32_bool_i32;
+typedef struct multi_return_u64_i64 multi_return_u64_i64;
+typedef struct multi_return_i64_bool multi_return_i64_bool;
+typedef struct multi_return_u32_bool_i64 multi_return_u32_bool_i64;
 typedef struct multi_return_u32_u32_u32 multi_return_u32_u32_u32;
 typedef struct multi_return_int_strconv__PrepNumber multi_return_int_strconv__PrepNumber;
 typedef struct multi_return_strconv__Dec32_bool multi_return_strconv__Dec32_bool;
 typedef struct multi_return_strconv__Dec64_bool multi_return_strconv__Dec64_bool;
 typedef struct multi_return_u64_u64 multi_return_u64_u64;
-typedef struct multi_return_double_i32 multi_return_double_i32;
+typedef struct multi_return_double_i64 multi_return_double_i64;
 
 typedef bool Array_fixed_bool_256[256];
 typedef double Array_fixed_double_36[36];
-typedef i32 Array_fixed_i32_10[10];
 typedef i32 Array_fixed_i32_1264[1264];
 typedef i32 Array_fixed_i32_2[2];
-typedef i32 Array_fixed_i32_20[20];
-typedef i32 Array_fixed_i32_256[256];
-typedef i32 Array_fixed_i32_64[64];
+typedef i64 Array_fixed_i64_10[10];
+typedef i64 Array_fixed_i64_20[20];
+typedef i64 Array_fixed_i64_256[256];
+typedef i64 Array_fixed_i64_64[64];
 typedef u16 Array_fixed_u16_112[112];
 typedef u16 Array_fixed_u16_133[133];
 typedef u16 Array_fixed_u16_16[16];
@@ -1854,15 +3745,16 @@ typedef u64 Array_fixed_u64_584[584];
 typedef u64 Array_fixed_u64_652[652];
 typedef u64 Array_fixed_u64_86[86];
 typedef u8 Array_fixed_u8_128[128];
+typedef u8 Array_fixed_u8_15[15];
 typedef u8 Array_fixed_u8_17[17];
 typedef u8 Array_fixed_u8_20[20];
 typedef u8 Array_fixed_u8_256[256];
 typedef u8 Array_fixed_u8_26[26];
 typedef u8 Array_fixed_u8_32[32];
 typedef u8 Array_fixed_u8_33[33];
-typedef u8 Array_fixed_u8_36[36];
 typedef u8 Array_fixed_u8_4096[4096];
 typedef u8 Array_fixed_u8_5[5];
+typedef u8 Array_fixed_u8_6[6];
 typedef u8 Array_fixed_u8_64[64];
 typedef u8 Array_fixed_u8_768[768];
 typedef void* Array_fixed_voidptr_11[11];
@@ -1870,15 +3762,17 @@ typedef void* Array_fixed_voidptr_256[256];
 typedef void* Array_fixed_voidptr_64[64];
 
 typedef bool (*_fn_ptr_c95f092653bee64)(void*, void*);
-typedef i32 (*_fn_ptr_9b15a4c611225a96)(void*, void*);
+typedef i64 (*_fn_ptr_ed95774d3a4e97ab)(void*, void*);
 typedef u64 (*_fn_ptr_1e8d64a3d95a0da1)(void*);
 typedef void* (*_fn_ptr_4104d547b520960a)(void);
+typedef void (*_fn_ptr_1ad43b93b076e910)(char*);
 typedef void (*_fn_ptr_a73f2ae88698453e)(char*, size_t);
+typedef void (*_fn_ptr_41a9deacd2faf091)(const char*, size_t);
 typedef void (*_fn_ptr_39790037d38ea68)(void);
 typedef void (*_fn_ptr_5373f7edc7b60e26)(void*);
 typedef void (*_fn_ptr_1a3da2026b1489ea)(void*, void*);
 
-typedef struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
+typedef struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
 typedef struct ArrayDataHeader ArrayDataHeader;
 typedef struct AutostrAddrStackState AutostrAddrStackState;
 typedef struct DenseArray DenseArray;
@@ -1955,8 +3849,8 @@ typedef struct IError IError;
 typedef array Array;
 struct string {
 	u8* str;
-	i32 len;
-	i32 is_lit;
+	i64 len;
+	i64 is_lit;
 };
 
 struct IError {
@@ -1975,18 +3869,18 @@ typedef struct __v_result { intptr_t ok; union { IError err; int value; }; } __v
 
 struct array {
 	void* data;
-	i32 offset;
-	i32 len;
-	i32 cap;
+	i64 offset;
+	i64 len;
+	i64 cap;
 	int flags;
-	i32 element_size;
+	i64 element_size;
 };
 
 struct map {
 	VMapData* data;
 };
 
-struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 {
+struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 {
 	bool allow_extra_chars;
 	bool allow_overflow;
 };
@@ -2002,16 +3896,16 @@ struct ArrayDataHeader {
 
 struct AutostrAddrStackState {
 	void* addrs[64];
-	i32 types[64];
-	i32 len;
-	i32 overflow_depth;
+	i64 types[64];
+	i64 len;
+	i64 overflow_depth;
 };
 
 struct DenseArray {
-	i32 key_bytes;
-	i32 value_bytes;
-	i32 cap;
-	i32 len;
+	i64 key_bytes;
+	i64 value_bytes;
+	i64 cap;
+	i64 len;
 	u32 deletes;
 	u8 key_alignment;
 	u8 value_alignment;
@@ -2047,8 +3941,8 @@ struct FSysStat {
 
 struct FieldData {
 	string name;
-	i32 typ;
-	i32 unaliased_typ;
+	i64 typ;
+	i64 unaliased_typ;
 	Array attrs;
 	Array attributes;
 	bool is_pub;
@@ -2072,12 +3966,12 @@ struct FunctionData {
 	Array attrs;
 	Array attributes;
 	Array args;
-	i32 return_type;
-	i32 typ;
+	i64 return_type;
+	i64 typ;
 };
 
 struct FunctionParam {
-	i32 typ;
+	i64 typ;
 	string name;
 };
 
@@ -2091,7 +3985,7 @@ struct GCHeapUsage {
 
 struct GraphemeState {
 	int prev_prop;
-	i32 ri_count;
+	i64 ri_count;
 	u8 extended_pictographic_state;
 };
 
@@ -2101,7 +3995,7 @@ struct InputRuneIterator {
 
 struct MessageError {
 	string msg;
-	i32 code;
+	i64 code;
 };
 
 struct None__ {
@@ -2118,12 +4012,12 @@ struct OwnershipIErrorPayload {
 
 struct OwnershipV3InterfacePayload {
 	void* payload;
-	i32 typ;
+	i64 typ;
 	bool is_boxed;
 };
 
 struct PanicDebugInfo {
-	i32 line_no;
+	i64 line_no;
 	string file;
 	string mod;
 	string fn_name;
@@ -2147,8 +4041,8 @@ struct PanicRecord {
 struct PanicState {
 	PanicFrame* top;
 	PanicRecord* records;
-	i32 len;
-	i32 cap;
+	i64 len;
+	i64 cap;
 };
 
 struct PreallocStats {
@@ -2158,28 +4052,28 @@ struct PreallocStats {
 };
 
 struct RepIndex {
-	i32 idx;
-	i32 val_idx;
+	i64 idx;
+	i64 val_idx;
 };
 
 struct RunesIterator {
 	string s;
-	i32 i;
+	i64 i;
 };
 
 struct SliceIndex {
 	bool is_range;
-	i32 value;
-	i32 low;
-	i32 high;
+	i64 value;
+	i64 low;
+	i64 high;
 	bool has_low;
 	bool has_high;
 };
 
 struct SortedMap {
-	i32 value_bytes;
+	i64 value_bytes;
 	mapnode* root;
-	i32 len;
+	i64 len;
 };
 
 struct StrIntpCgenData {
@@ -2212,7 +4106,7 @@ struct ToWideConfig {
 
 struct VAssertMetaInfo {
 	string fpath;
-	i32 line_nr;
+	i64 line_nr;
 	string fn_name;
 	string src;
 	string op;
@@ -2232,17 +4126,17 @@ struct VAttribute {
 };
 
 struct VCastTypeIndexName {
-	i32 tindex;
+	i64 tindex;
 	string tname;
 };
 
 struct VContext {
-	i32 allocator;
+	i64 allocator;
 };
 
 struct VMapData {
-	i32 key_bytes;
-	i32 value_bytes;
+	i64 key_bytes;
+	i64 value_bytes;
 	u32 even_index;
 	u8 cached_hashbits;
 	u8 shift;
@@ -2255,7 +4149,7 @@ struct VMapData {
 	_fn_ptr_c95f092653bee64 key_eq_fn;
 	_fn_ptr_1a3da2026b1489ea clone_fn;
 	_fn_ptr_5373f7edc7b60e26 free_fn;
-	i32 count;
+	i64 count;
 	u64 string_length_bits;
 	u64 string_first_bits;
 };
@@ -2267,21 +4161,21 @@ struct VMemoryBlock {
 	VMemoryBlock* previous;
 	VMemoryBlock* next;
 	VPreallocScope* scope;
-	i32 min_block_size;
+	i64 min_block_size;
 	bool is_scope;
 	bool mmap_allocated;
-	i32 id;
-	i32 mallocs;
+	i64 id;
+	i64 mallocs;
 };
 
 struct VPreallocBlockPool {
 	i32 lock;
-	i32 count;
+	i64 count;
 	i64 bytes;
 	i64 max_bytes;
 	bool has_max_bytes;
 	void* starts[256];
-	i32 sizes[256];
+	i64 sizes[256];
 };
 
 struct VPreallocRange {
@@ -2296,8 +4190,8 @@ struct VPreallocScope {
 	size_t min_address;
 	size_t max_address;
 	VPreallocRange* ranges;
-	i32 ranges_len;
-	i32 ranges_cap;
+	i64 ranges_len;
+	i64 ranges_cap;
 	i32 refs;
 	i32 free_requested;
 	i32 abandoned;
@@ -2305,11 +4199,11 @@ struct VPreallocScope {
 };
 
 struct VariantData {
-	i32 typ;
+	i64 typ;
 };
 
 struct WrapConfig {
-	i32 width;
+	i64 width;
 	string end;
 };
 
@@ -2318,8 +4212,8 @@ struct _option {
 };
 
 struct closure__ClosureLifetimeFrame {
-	i32 start;
-	i32 end;
+	i64 start;
+	i64 end;
 };
 
 struct closure__ClosureLifetimeRecord {
@@ -2331,8 +4225,8 @@ struct closure__ClosureLifetimeState {
 	u64 owner_thread;
 	bool active;
 	bool disposed;
-	i32 suspended;
-	i32 frame_start;
+	i64 suspended;
+	i64 frame_start;
 	u64 frame_gen;
 	u64 generation;
 	u64 frame_generation;
@@ -2372,7 +4266,7 @@ struct closure__Lifetime {
 
 struct mapnode {
 	void** children;
-	i32 len;
+	i64 len;
 	string keys[11];
 	void* values[11];
 };
@@ -2384,8 +4278,8 @@ struct strconv__AtoF64Param {
 
 struct strconv__BF_param {
 	u8 pad_ch;
-	i32 len0;
-	i32 len1;
+	i64 len0;
+	i64 len1;
 	bool positive;
 	bool sign_flag;
 	int align;
@@ -2394,12 +4288,12 @@ struct strconv__BF_param {
 
 struct strconv__Dec32 {
 	u32 m;
-	i32 e;
+	i64 e;
 };
 
 struct strconv__Dec64 {
 	u64 m;
-	i32 e;
+	i64 e;
 };
 
 union strconv__Float32u {
@@ -2414,7 +4308,7 @@ union strconv__Float64u {
 
 struct strconv__PrepNumber {
 	bool negative;
-	i32 exponent;
+	i64 exponent;
 	u64 mantissa;
 };
 
@@ -2448,8 +4342,8 @@ struct strings__IndentParam {
 	u32 block_start;
 	u32 block_end;
 	u32 indent_char;
-	i32 indent_count;
-	i32 starting_level;
+	i64 indent_count;
+	i64 starting_level;
 };
 
 struct strings__MatchScore {
@@ -2458,8 +4352,8 @@ struct strings__MatchScore {
 };
 
 struct strings__TabWriter {
-	i32 min_width;
-	i32 padding;
+	i64 min_width;
+	i64 padding;
 	Array rows;
 };
 
@@ -2467,7 +4361,7 @@ struct strconv__Numeric {
 	int typ;
 	union {
 		ptrdiff_t isize;
-		i32 _int;
+		i64 _int;
 		i8 _i8;
 		i16 _i16;
 		i32 i32;
@@ -2494,8 +4388,8 @@ struct StrIntpData {
 	string str;
 	u32 fmt;
 	StrIntpMem d;
-	i32 dyn_width;
-	i32 dyn_precision;
+	i64 dyn_width;
+	i64 dyn_precision;
 	u8 dyn_flags;
 };
 
@@ -2503,10 +4397,10 @@ struct closure__Closure {
 	closure__ClosureMutex ClosureMutex;
 	void* closure_ptr;
 	_fn_ptr_4104d547b520960a closure_get_data;
-	i32 closure_cap;
+	i64 closure_cap;
 	void* free_closure_ptr;
 	closure__ClosurePage* pages;
-	i32 v_page_size;
+	i64 v_page_size;
 	map live;
 	map active_lifetimes;
 	u64 next_generation;
@@ -2523,25 +4417,25 @@ struct multi_return_string_string {
 	string arg0;
 	string arg1;
 };
-struct multi_return_i32_i32 {
-	i32 arg0;
-	i32 arg1;
+struct multi_return_i64_i64 {
+	i64 arg0;
+	i64 arg1;
 };
-struct multi_return_u32_i32 {
+struct multi_return_u32_i64 {
 	u32 arg0;
-	i32 arg1;
+	i64 arg1;
 };
-struct multi_return_string_i32 {
+struct multi_return_string_i64 {
 	string arg0;
-	i32 arg1;
+	i64 arg1;
 };
 struct multi_return_Array_Array {
 	Array arg0;
 	Array arg1;
 };
-struct multi_return_voidptr_i32 {
+struct multi_return_voidptr_i64 {
 	void* arg0;
-	i32 arg1;
+	i64 arg1;
 };
 struct multi_return_size_t_size_t {
 	size_t arg0;
@@ -2563,22 +4457,18 @@ struct multi_return_string_bool {
 	string arg0;
 	bool arg1;
 };
-struct multi_return_u64_i32 {
+struct multi_return_u64_i64 {
 	u64 arg0;
-	i32 arg1;
+	i64 arg1;
 };
-struct multi_return_i64_i32 {
+struct multi_return_i64_bool {
 	i64 arg0;
-	i32 arg1;
-};
-struct multi_return_i32_bool {
-	i32 arg0;
 	bool arg1;
 };
-struct multi_return_u32_bool_i32 {
+struct multi_return_u32_bool_i64 {
 	u32 arg0;
 	bool arg1;
-	i32 arg2;
+	i64 arg2;
 };
 struct multi_return_u32_u32_u32 {
 	u32 arg0;
@@ -2601,12 +4491,12 @@ struct multi_return_u64_u64 {
 	u64 arg0;
 	u64 arg1;
 };
-struct multi_return_double_i32 {
+struct multi_return_double_i64 {
 	double arg0;
-	i32 arg1;
+	i64 arg1;
 };
 
-typedef struct __v_option_i32 { bool ok; i32 value; } __v_option_i32;
+typedef struct __v_option_i64 { bool ok; i64 value; } __v_option_i64;
 typedef struct __v_option_multi_return_string_string { intptr_t ok; multi_return_string_string value; } __v_option_multi_return_string_string;
 typedef struct __v_option_string { intptr_t ok; string value; } __v_option_string;
 typedef struct __v_option_u32 { bool ok; u32 value; } __v_option_u32;
@@ -2619,9 +4509,9 @@ typedef struct __v_result_i16 { intptr_t ok; union { IError err; i16 value; }; }
 typedef struct __v_result_i32 { intptr_t ok; union { IError err; i32 value; }; } __v_result_i32;
 typedef struct __v_result_i64 { intptr_t ok; union { IError err; i64 value; }; } __v_result_i64;
 typedef struct __v_result_i8 { intptr_t ok; union { IError err; i8 value; }; } __v_result_i8;
-typedef struct __v_result_multi_return_i64_i32 { intptr_t ok; union { IError err; multi_return_i64_i32 value; }; } __v_result_multi_return_i64_i32;
-typedef struct __v_result_multi_return_string_i32 { intptr_t ok; union { IError err; multi_return_string_i32 value; }; } __v_result_multi_return_string_i32;
-typedef struct __v_result_multi_return_u32_bool_i32 { intptr_t ok; union { IError err; multi_return_u32_bool_i32 value; }; } __v_result_multi_return_u32_bool_i32;
+typedef struct __v_result_multi_return_i64_i64 { intptr_t ok; union { IError err; multi_return_i64_i64 value; }; } __v_result_multi_return_i64_i64;
+typedef struct __v_result_multi_return_string_i64 { intptr_t ok; union { IError err; multi_return_string_i64 value; }; } __v_result_multi_return_string_i64;
+typedef struct __v_result_multi_return_u32_bool_i64 { intptr_t ok; union { IError err; multi_return_u32_bool_i64 value; }; } __v_result_multi_return_u32_bool_i64;
 typedef struct __v_result_strconv__UnquoteCharResult { intptr_t ok; union { IError err; strconv__UnquoteCharResult value; }; } __v_result_strconv__UnquoteCharResult;
 typedef struct __v_result_string { intptr_t ok; union { IError err; string value; }; } __v_result_string;
 typedef struct __v_result_u16 { intptr_t ok; union { IError err; u16 value; }; } __v_result_u16;
@@ -2629,9 +4519,29 @@ typedef struct __v_result_u32 { intptr_t ok; union { IError err; u32 value; }; }
 typedef struct __v_result_u64 { intptr_t ok; union { IError err; u64 value; }; } __v_result_u64;
 typedef struct __v_result_u8 { intptr_t ok; union { IError err; u8 value; }; } __v_result_u8;
 
+void GC_allow_register_threads(void);
+int GC_is_init_called(void);
+void* GC_memalign(size_t align, size_t size);
+void GC_set_all_interior_pointers(int);
+void GC_set_free_space_divisor(size_t);
+void GC_set_markers_count(u32);
+void GC_set_no_dls(i32);
+void GC_set_pages_executable(int);
+i32 atexit(_fn_ptr_39790037d38ea68 f);
+i32 fclose(FILE* stream);
+FILE* fopen(char* filename, char* mode);
+i32 setvbuf(FILE* fstream, char* buffer, i32 mode, size_t size);
+void* signal(i32 sig, void* handler);
+i32 strcmp(const char* const_s1, const char* const_s2);
+i32 v__gc_can_register_main_data_roots_linux(void);
+i32 v__gc_debugger_present_linux(void);
+void v__gc_register_main_data_roots_linux(void);
+void v_gc_init(void);
+void* v_gc_malloc(size_t n);
+void* v_gc_malloc_atomic(size_t n);
+void v_gc_register_displacement(size_t offset);
+void v_gc_set_warn_proc(_fn_ptr_41a9deacd2faf091 cb);
 void v_install_segfault_handler(void* fallback, void* main_argv);
-void* v_thread_signal_stack_enter(void* stack_top, size_t stack_size);
-void v_thread_signal_stack_leave(void* alt_stack);
 
 #ifdef __linux__
 #ifndef SYS_gettid
@@ -2663,12 +4573,16 @@ static inline u32 v3_gettid(void) {
 
 #if !defined(PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP) || defined(CUSTOM_DEFINE_musl) || defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
 #define pthread_rwlockattr_setkind_np(attr, kind) (0)
+#elif defined(__linux__) && !defined(__ANDROID__) && !defined(CUSTOM_DEFINE_glibc)
+int pthread_rwlockattr_setkind_np(void* attr, int kind) __attribute__((weak));
+static inline int v3_pthread_rwlockattr_setkind_np(void* attr, int kind) { int (*setkind)(void*, int) = pthread_rwlockattr_setkind_np; return setkind != 0 ? setkind(attr, kind) : 0; }
+#define pthread_rwlockattr_setkind_np(attr, kind) v3_pthread_rwlockattr_setkind_np((attr), (kind))
 #endif
-array __new_array(i32 len, i32 cap, i32 elem_size);
-static inline array __v3_internal_symbol_array_new(i32 elem_size, i32 len, i32 cap) { if (len == 0 && cap == 0) return (array){.element_size = elem_size, .flags = ArrayFlags__managed}; return __new_array(len, cap, elem_size); }
+array __new_array(i64 len, i64 cap, i64 elem_size);
+static inline array __v3_internal_symbol_array_new(i64 elem_size, i64 len, i64 cap) { if (len == 0 && cap == 0) return (array){.element_size = elem_size, .flags = ArrayFlags__managed}; return __new_array(len, cap, elem_size); }
 #define array_new(elem_size, len, cap) __v3_internal_symbol_array_new((elem_size), (len), (cap))
 #define array_push array__push
-void array__push_many(array* a, void* val, i32 size);
+void array__push_many(array* a, void* val, i64 size);
 #define array_push_many_ptr(a, val, size) array__push_many((a), (void*)(val), (size))
 #define array_get array__get
 #define array_set(a, i, ...) array__set(&(a), (i), __VA_ARGS__)
@@ -2862,16 +4776,16 @@ static inline u64 wyhash(const void* key, size_t len, u64 seed, const u64* secre
 string string__clone(string a);
 void string__free(string* s);
 string string__plus(string s, string a);
-string int__str(i32 n);
+string int__str(i64 n);
 string i64__str(i64 n);
 string u64__str(u64 nn);
 string f64__str(double x);
 string rune__str(u32 c);
-u8* malloc_noscan(i32 n);
-void* memdup(void* src, i32 sz);
+u8* malloc_noscan(i64 n);
+void* memdup(void* src, i64 sz);
 static inline Array* v3_heap_array(Array value) { return (Array*)memdup(&value, sizeof(Array)); }
-static int v3_array_sort_int_cmp(const void* a, const void* b) { i32 av = *(const i32*)a; i32 bv = *(const i32*)b; return (av > bv) - (av < bv); }
-static inline void v3_array_sort_int(Array* a) { if (a != NULL && a->len > 1) qsort(a->data, (size_t)a->len, sizeof(i32), v3_array_sort_int_cmp); }
+static int v3_array_sort_int_cmp(const void* a, const void* b) { i64 av = *(const i64*)a; i64 bv = *(const i64*)b; return (av > bv) - (av < bv); }
+static inline void v3_array_sort_int(Array* a) { if (a != NULL && a->len > 1) qsort(a->data, (size_t)a->len, sizeof(i64), v3_array_sort_int_cmp); }
 static int v3_array_sort_i8_cmp(const void* a, const void* b) { signed char av = *(const signed char*)a; signed char bv = *(const signed char*)b; return (av > bv) - (av < bv); }
 static inline void v3_array_sort_i8(Array* a) { if (a != NULL && a->len > 1) qsort(a->data, (size_t)a->len, sizeof(signed char), v3_array_sort_i8_cmp); }
 static int v3_array_sort_i16_cmp(const void* a, const void* b) { short av = *(const short*)a; short bv = *(const short*)b; return (av > bv) - (av < bv); }
@@ -2902,7 +4816,7 @@ void _aligned_free(void* memblock);
 int posix_memalign(void** memptr, size_t alignment, size_t size);
 #endif
 #endif
-void* memdup_align(void* src, i32 sz, i32 alignment);
+void* memdup_align(void* src, i64 sz, i64 alignment);
 void v_free(void* p);
 static inline void* v3_aligned_memdup(void* src, ptrdiff_t sz, size_t alignment) {
 #if defined(CUSTOM_DEFINE_prealloc) || defined(CUSTOM_DEFINE_vgc) || defined(_VGCBOEHM) || defined(CUSTOM_DEFINE_gcboehm)
@@ -2990,7 +4904,7 @@ static inline string v3_f64_general(double x, int precision, int upper) { char t
 static inline string v3_f64_trimmed(double x, int precision) { if (x == 0.0) return signbit(x) ? v3_c_lit("-0", 2) : v3_c_lit("0", 1); double d = fabs(x); string s = !isfinite(x) || (d < 999999.0 && d >= 0.00001) ? v3_f64_fixed(x, precision) : v3_f64_exp(x, precision > 0 ? precision - 1 : 0, 0); if (s.is_lit) return s; int mant = s.len; int dot = -1; for (int i = 0; i < s.len; ++i) { if (s.str[i] == '.') dot = i; if (s.str[i] == 'e') { mant = i; break; } } if (dot < 0) return s; int end = mant; while (end > dot + 1 && s.str[end - 1] == '0') --end; if (end == dot + 1) --end; memmove(s.str + end, s.str + mant, (size_t)(s.len - mant)); s.len -= mant - end; s.str[s.len] = 0; return s; }
 static inline string v3_string_plus_sign(string s) { if (s.len > 0 && (s.str[0] == '-' || s.str[0] == '+')) return s; return string__plus(v3_c_lit("+", 1), s); }
 static inline string v3_string_zpad(string s, int width) { if (s.len >= width) return s; int sign = s.len > 0 && (s.str[0] == '-' || s.str[0] == '+'); int pad = width - s.len; u8* out = malloc_noscan((ptrdiff_t)width + 1); int pos = 0; if (sign) out[pos++] = s.str[0]; memset(out + pos, '0', (size_t)pad); pos += pad; memcpy(out + pos, s.str + sign, (size_t)(s.len - sign)); out[width] = 0; return (string){.str = out, .len = width, .is_lit = 0}; }
-static inline string v3_int_zpad(i32 n, int width) { return v3_string_zpad(int__str(n), width); }
+static inline string v3_int_zpad(i64 n, int width) { return v3_string_zpad(int__str(n), width); }
 static inline string v3_i64_zpad(i64 n, int width) { return v3_string_zpad(i64__str(n), width); }
 static inline string v3_u64_zpad(u64 n, int width) { return v3_string_zpad(u64__str(n), width); }
 static inline string v3_f64_zpad(string s, int width) { int sign = s.len > 0 && (s.str[0] == '-' || s.str[0] == '+'); if (s.len <= sign || s.str[sign] < '0' || s.str[sign] > '9') return v3_string_pad(s, width, 0); return v3_string_zpad(s, width); }
@@ -3068,9 +4982,9 @@ static inline string v3_map_str(map m, int key_kind, int val_kind, int val_fixed
 	}
 	return string__plus(out, v3_c_lit("}", 1));
 }
-static inline int __v3_array_index_int(Array a, i32 val) { for (int i = 0; i < a.len; i++) if (((i32*)a.data)[i] == val) return i; return -1; }
-static inline int __v3_array_last_index_int(Array a, i32 val) { for (int i = a.len - 1; i >= 0; i--) if (((i32*)a.data)[i] == val) return i; return -1; }
-static inline bool __v3_array_contains_int(Array a, i32 val) { return __v3_array_index_int(a, val) >= 0; }
+static inline int __v3_array_index_int(Array a, i64 val) { for (int i = 0; i < a.len; i++) if (((i64*)a.data)[i] == val) return i; return -1; }
+static inline int __v3_array_last_index_int(Array a, i64 val) { for (int i = a.len - 1; i >= 0; i--) if (((i64*)a.data)[i] == val) return i; return -1; }
+static inline bool __v3_array_contains_int(Array a, i64 val) { return __v3_array_index_int(a, val) >= 0; }
 static inline int __v3_array_index_u8(Array a, u8 val) { for (int i = 0; i < a.len; i++) if (((u8*)a.data)[i] == val) return i; return -1; }
 static inline int __v3_array_last_index_u8(Array a, u8 val) { for (int i = a.len - 1; i >= 0; i--) if (((u8*)a.data)[i] == val) return i; return -1; }
 static inline bool __v3_array_contains_u8(Array a, u8 val) { return __v3_array_index_u8(a, val) >= 0; }
@@ -3087,7 +5001,7 @@ static inline bool v3_map_value_eq(void* a, void* b, int value_bytes) { return m
 static inline bool v3_map_map_eq(map a, map b) { if (a.data->count != b.data->count) return false; for (int i = 0; i < a.data->key_values.len; ++i) { if (a.data->key_values.deletes != 0 && a.data->key_values.all_deleted != 0 && a.data->key_values.all_deleted[i] != 0) continue; void* ak = (void*)(a.data->key_values.keys + i * a.data->key_values.key_bytes); if (!map__exists(&b, ak)) return false; void* av = (void*)(a.data->key_values.values + i * a.data->key_values.value_bytes); void* bv = map__get(&b, ak, av); if (!v3_map_value_eq(av, bv, a.data->value_bytes)) return false; } return true; }
 static inline bool __v3_fixed_array_contains_string(const string* a, int len, string val) { for (int i = 0; i < len; i++) if (a[i].len == val.len && memcmp(a[i].str, val.str, val.len) == 0) return true; return false; }
 static inline bool __v3_fixed_array_contains_u8(const u8* a, int len, u8 val) { for (int i = 0; i < len; i++) if (a[i] == val) return true; return false; }
-static inline bool __v3_fixed_array_contains_int(const i32* a, int len, i32 val) { for (int i = 0; i < len; i++) if (a[i] == val) return true; return false; }
+static inline bool __v3_fixed_array_contains_int(const i64* a, int len, i64 val) { for (int i = 0; i < len; i++) if (a[i] == val) return true; return false; }
 static inline string Array_str(Array a) { if (a.element_size == 1) { u8* buf = (u8*)malloc((size_t)a.len + 1); if (a.len > 0) memcpy(buf, a.data, (size_t)a.len); buf[a.len] = 0; return (string){buf, a.len, 0}; } return (string){(u8*)"[]", 2, 1}; }
 #ifndef max_int
 #define max_int max_i32
@@ -3112,8 +5026,8 @@ static void v3_eprintln_string(string s) {
 	v3_eprintf("%.*s\n", s.len, (char*)s.str);
 }
 
-i32 g_autostr_type_stack[64] = {0};
-i32 g_autostr_type_stack_len = 0;
+i64 g_autostr_type_stack[64] = {0};
+i64 g_autostr_type_stack_len = 0;
 #if defined(__TINYC__) && defined(_WIN32)
 typedef DWORD (WINAPI *g_autostr_addr_state_fls_alloc_fn)(void (WINAPI *)(void*));
 typedef void* (WINAPI *g_autostr_addr_state_fls_get_fn)(DWORD);
@@ -3163,9 +5077,10 @@ Array as_cast_type_indexes = {0};
 VMapData map_empty_data = {0};
 bool v_memory_panic = false;
 i64 total_m = ((i64)(0));
-i32 g_main_argc = ((i32)(0));
+i64 g_main_argc = ((i64)(0));
 void* g_main_argv = NULL;
 void* g_live_reload_info;
+void* gc_boehm_default_abort_func;
 VMemoryBlock* g_memory_block;
 i64 g_prealloc_allocation_count;
 i64 g_prealloc_allocated_bytes;
@@ -3222,23 +5137,24 @@ pthread_mutex_t closure__g_closure_once_mutex = PTHREAD_MUTEX_INITIALIZER;
 bool closure__g_closure_once_done = false;
 
 string Array_string__join(Array a, string sep);
-i32 Error__code(Error err);
+i64 Error__code(Error err);
 string Error__msg(Error err);
 string IError__str(IError err);
-i32 MessageError__code(MessageError err);
+i64 MessageError__code(MessageError err);
 string MessageError__msg(MessageError err);
-void* __as_cast(void* obj, i32 obj_type, i32 expected_type, string obj_name, string expected_name);
+void* __as_cast(void* obj, i64 obj_type, i64 expected_type, string obj_name, string expected_name);
 u64 __at_least_one(u64 how_many);
-array __new_array(i32 mylen, i32 cap, i32 elm_size);
-array __new_array_aligned(i32 mylen, i32 capacity, i32 element_size, size_t alignment);
-array __new_array_noscan(i32 mylen, i32 cap, i32 elm_size);
-void _ht_alloc(u8* p, i32 n);
-void _ht_free(void* p);
-void _memory_panic(string fname, i32 size);
-void _write_buf_to_fd(i32 fd, u8* buf, i32 buf_len);
-void _writeln_to_fd(i32 fd, string s);
+array __new_array(i64 mylen, i64 cap, i64 elm_size);
+array __new_array_aligned(i64 mylen, i64 capacity, i64 element_size, size_t alignment);
+array __new_array_noscan(i64 mylen, i64 cap, i64 elm_size);
+void _ht_alloc(u8* p, i64 n);
+void _memory_panic(string fname, i64 size);
+void _write_buf_to_fd(i64 fd, u8* buf, i64 buf_len);
+void _writeln_to_fd(i64 fd, string s);
 void* alloc_array_data(u64 total_size);
 void* alloc_array_data_aligned(u64 total_size, size_t alignment, bool zero);
+void* alloc_array_data_noscan(u64 total_size);
+void* alloc_array_data_noscan_uninit(u64 total_size);
 void* alloc_array_data_uninit(u64 total_size);
 void* array__alloc_array_data_like(array* a, u64 total_size);
 void* array__alloc_array_data_like_uninit(array* a, u64 total_size);
@@ -3246,54 +5162,57 @@ bool array__buffer_has_retained_fixed_views(array a);
 bool array__buffer_has_slices(array* a);
 void array__clear(array* a);
 array array__clone(array* a);
-void array__clone_shallow_to_cap(array* a, i32 new_cap);
-array array__clone_to_depth(array* a, i32 depth);
+void array__clone_shallow_to_cap(array* a, i64 new_cap);
+array array__clone_to_depth(array* a, i64 depth);
 size_t array__data_alignment(array* a);
 ArrayDataHeader* array__data_header(array* a);
-void array__ensure_cap(array* a, i32 required);
+void array__ensure_cap(array* a, i64 required);
 void array__free(array* a);
-void* array__get(array a, i32 i);
-void* array__get_unsafe(array a, i32 i);
-array array__grown(array a, i32 required);
+void* array__get(array a, i64 i);
+void* array__get_unsafe(array a, i64 i);
+array array__grown(array a, i64 required);
 void array__mark_buffer_has_slices(array* a);
-bool array__needs_unique_append(array* a, i32 required);
+bool array__needs_unique_append(array* a, i64 required);
 bool array__needs_unique_shrink(array* a);
 void array__push(array* a, void* val);
-void array__push_many(array* a, void* val, i32 size);
-void array__set(array* a, i32 i, void* val);
+void array__push_many(array* a, void* val, i64 size);
+void array__set(array* a, i64 i, void* val);
 void array__set_data_alignment(array* a, size_t alignment);
 void array__set_managed_flags(array* a, bool is_slice);
-void array__set_unsafe(array* a, i32 i, void* val);
-array array__slice(array a, i32 start, i32 _end);
-array array__slice_ni(array a, i32 _start, i32 _end);
+void array__set_unsafe(array* a, i64 i, void* val);
+array array__slice(array a, i64 start, i64 _end);
+array array__slice_ni(array a, i64 _start, i64 _end);
 int array__storage_flags(array* a, bool noscan);
 void array__take_buffer(array* a, array other);
 array array__unshared(array a);
 bool array__uses_noscan_data(array* a);
 u64 array_data_allocation_size(u64 total_size);
-i32 array_data_header_size(void);
-void array_sort_move(void* dst, i32 di, void* src, i32 si, i32 count, size_t element_size);
+i64 array_data_header_size(void);
+void array_sort_move(void* dst, i64 di, void* src, i64 si, i64 count, size_t element_size);
 void autostr_addr_pop(void);
-bool autostr_addr_type_in_stack(void* addr, i32 typ);
-void autostr_addr_type_push(void* addr, i32 typ);
+bool autostr_addr_type_in_stack(void* addr, i64 typ);
+void autostr_addr_type_push(void* addr, i64 typ);
 string bool__str(bool b);
 void builtin_init(void);
-Array byteptr__vbytes(u8* data, i32 len);
+Array byteptr__vbytes(u8* data, i64 len);
 string byteptr__vstring(u8* bp);
-string byteptr__vstring_with_len(u8* bp, i32 len);
+string byteptr__vstring_with_len(u8* bp, i64 len);
 void change_color_by_id(string id, string color);
 string charptr__vstring(char* cp);
-string charptr__vstring_with_len(char* cp, i32 len);
-void copy_element_to(void* dest, void* src, i32 element_size);
+string charptr__vstring_with_len(char* cp, i64 len);
+void copy_element_to(void* dest, void* src, i64 element_size);
 u8 data_alignment_exponent(size_t alignment);
 void eprint(string s);
 void eprintln(string s);
 IError error(string message);
-IError error_with_code(string message, i32 code);
+IError error_with_code(string message, i64 code);
 void flush_stderr(void);
 void flush_stdout(void);
 void free_unaliased(void* ptr);
+bool gc_prepare_for_debugger_init(void);
+void gc_restore_roots_after_debugger_init(bool use_manual_roots);
 void gc_runtime_init(void);
+void gc_set_warn_proc(_fn_ptr_a73f2ae88698453e cb);
 string i16__str(i16 n);
 string i32__str(i32 n);
 string i64__str(i64 nn);
@@ -3301,18 +5220,20 @@ string i8__str(i8 n);
 string impl_i64_to_string(i64 nn);
 void* init_array_data(void* raw);
 void install_segfault_handler(void);
-string int__str(i32 n);
-string int__str_l(i32 nn, i32 __v3_internal_symbol_macro_max);
-u8* malloc_noscan(i32 n);
-u8* malloc_string_buffer(i32 n);
-u8* malloc_uninit(i32 n);
-void* memdup(void* src, i32 sz);
-void* memdup_align(void* src, i32 sz, i32 align);
-void* memdup_noscan(void* src, i32 sz);
-array new_array_from_c_array(i32 len, i32 cap, i32 elm_size, void* c_array);
-array new_array_from_c_array_aligned(i32 length, i32 capacity, i32 element_size, void* source, size_t alignment);
-array new_array_from_c_array_noscan(i32 len, i32 cap, i32 elm_size, void* c_array);
-void panic_debug(i32 line_no, string file, string mod, string fn_name, string s);
+string int__str(i64 n);
+string int__str_l(i64 nn, i64 __v3_internal_symbol_macro_max);
+void internal_gc_warn_proc_none(char* const_msg, size_t arg);
+u8* malloc_noscan(i64 n);
+u8* malloc_noscan_uninit(i64 n);
+u8* malloc_string_buffer(i64 n);
+u8* malloc_uninit(i64 n);
+void* memdup(void* src, i64 sz);
+void* memdup_align(void* src, i64 sz, i64 align);
+void* memdup_noscan(void* src, i64 sz);
+array new_array_from_c_array(i64 len, i64 cap, i64 elm_size, void* c_array);
+array new_array_from_c_array_aligned(i64 length, i64 capacity, i64 element_size, void* source, size_t alignment);
+array new_array_from_c_array_noscan(i64 len, i64 cap, i64 elm_size, void* c_array);
+void panic_debug(i64 line_no, string file, string mod, string fn_name, string s);
 void panic_fatal(void);
 void panic_frame_done(void* frame);
 void panic_frame_pop(void* frame);
@@ -3322,25 +5243,26 @@ void panic_frames_reset(void);
 void panic_jump_next(void);
 void panic_n(string s, i64 number1);
 void panic_n2(string s, i64 number1, i64 number2);
-void panic_on_negative_cap(i32 cap);
-void panic_on_negative_len(i32 len);
-PanicRecord* panic_record(i32 i);
+void panic_on_negative_cap(i64 cap);
+void panic_on_negative_len(i64 len);
+PanicRecord* panic_record(i64 i);
 void panic_record_drop(void);
 __v_option_string panic_recover_frame(void* frame);
 void panic_unwind(string msg, PanicDebugInfo debug);
 void print_backtrace(void);
-bool print_backtrace_skipping_top_frames(i32 xskipframes);
+bool print_backtrace_skipping_top_frames(i64 xskipframes);
+bool print_backtrace_skipping_top_frames_linux(i64 skipframes);
 void println(string s);
 string ptr_str(void* ptr);
 void race_stdio_write(void);
 Array rune__bytes(u32 c);
 string rune__str(u32 c);
 void set_stream_unbuffered(FILE* stream);
-string strconv__format_int(i64 n, i32 radix);
-string strconv__format_uint(u64 n, i32 radix);
-u8 string__at(string s, i32 idx);
+string strconv__format_int(i64 n, i64 radix);
+string strconv__format_uint(u64 n, i64 radix);
+u8 string__at(string s, i64 idx);
 u8 string__at_i64(string s, i64 idx);
-u8 string__at_ni(string s, i32 idx);
+u8 string__at_ni(string s, i64 idx);
 u8 string__at_u64(string s, u64 idx);
 string string__clone(string a);
 bool string__eq(string s, string a);
@@ -3348,56 +5270,58 @@ void string__free(string* s);
 bool string__lt(string s, string a);
 string string__plus(string s, string a);
 string string__plus_two(string s, string a, string b);
-string string__substr(string s, i32 start, i32 _end);
-string string__substr_ni(string s, i32 _start, i32 _end);
-void string__substr_panic(string s, i32 start, i32 end);
+string string__substr(string s, i64 start, i64 _end);
+string string__substr_ni(string s, i64 _start, i64 _end);
+void string__substr_panic(string s, i64 start, i64 end);
 string string_concat_pair(string s, string a);
-string string_plus_many(i32 data_len, string* input_base);
-string string_plus_many_general(i32 data_len, string* input_base);
+string string_plus_many(i64 data_len, string* input_base);
+string string_plus_many_general(i64 data_len, string* input_base);
 void strings__Builder__free(Array* b);
 string strings__Builder__str(Array* b);
-void strings__Builder__write_ptr(Array* b, u8* ptr, i32 len);
+void strings__Builder__write_ptr(Array* b, u8* ptr, i64 len);
 void strings__Builder__write_runes(Array* b, Array runes);
 void strings__Builder__write_string(Array* b, string s);
-Array strings__new_builder(i32 initial_size);
-string tos(u8* s, i32 len);
+Array strings__new_builder(i64 initial_size);
+string tos(u8* s, i64 len);
 void trace_error(string x);
 string u64__str(u64 nn);
 string u64_to_hex_no_leading_zeros(u64 nn, u8 len);
 string u8__ascii_str(u8 b);
 string u8__vstring(u8* bp);
-string u8__vstring_with_len(u8* bp, i32 len);
+string u8__vstring_with_len(u8* bp, i64 len);
 void unbuffer_stdout(void);
-i32 utf32_decode_to_buffer(u32 code, u8** buf);
+i64 utf32_decode_to_buffer(u32 code, u8** buf);
 string utf32_to_str(u32 code);
 string utf32_to_str_no_malloc(u32 code, u8** buf);
-void v_exit(i32 code);
-i32 v_fixed_index(i32 i, i32 len);
-i32 v_fixed_index_i64(i64 i, i32 len);
-i32 v_fixed_index_ni(i32 i, i32 len);
-i32 v_fixed_index_u64(u64 i, i32 len);
+void v3_gcboehm_runtime_init(void);
+void v_exit(i64 code);
+i64 v_fixed_index(i64 i, i64 len);
+i64 v_fixed_index_i64(i64 i, i64 len);
+i64 v_fixed_index_ni(i64 i, i64 len);
+i64 v_fixed_index_u64(u64 i, i64 len);
 void v_free(void* ptr);
 u64 v_getpid(void);
 u64 v_gettid(void);
-u8* v_malloc(i32 n);
-i32 v_ni_index(i32 i, i32 len);
+u8* v_malloc(i64 n);
+i64 v_ni_index(i64 i, i64 len);
 void v_panic(string s);
 void v_segmentation_fault_handler(i32 signal_number);
-i32 v_slice_index_i64(i64 i);
-i32 v_slice_index_u64(u64 i);
-u8* vcalloc(i32 n);
-u8* vcalloc_noscan(i32 n);
+i64 v_slice_index_i64(i64 i);
+i64 v_slice_index_u64(u64 i);
+u8* vcalloc(i64 n);
+u8* vcalloc_noscan(i64 n);
 string vcurrent_hash(void);
-i32 vmemcmp(void* const_s1, void* const_s2, i32 n);
-void* vmemcpy(void* dest, void* const_src, i32 n);
-void vmemcpy_unchecked(void* dest, void* const_src, i32 n);
-void* vmemmove(void* dest, void* const_src, i32 n);
-Array voidptr__vbytes(void* data, i32 len);
-i32 vstrlen(u8* s);
-i32 vstrlen_char(char* s);
+i64 vmemcmp(void* const_s1, void* const_s2, i64 n);
+void* vmemcpy(void* dest, void* const_src, i64 n);
+void vmemcpy_unchecked(void* dest, void* const_src, i64 n);
+void* vmemmove(void* dest, void* const_src, i64 n);
+void* vmemset(void* s, i64 c, i64 n);
+Array voidptr__vbytes(void* data, i64 len);
+i64 vstrlen(u8* s);
+i64 vstrlen_char(char* s);
 
 string IError__msg(IError* i);
-i32 IError__code(IError* i);
+i64 IError__code(IError* i);
 
 
 #pragma push_macro("_SL")
@@ -3436,299 +5360,309 @@ _SL(_str_29, "array.grow_cap: max_int will be exceeded by new cap:", 52);
 _SL(_str_30, "array.grow_len: max_int will be exceeded by new len:", 52);
 _SL(_str_31, "negative .len:", 14);
 _SL(_str_32, "negative .cap:", 14);
-_SL(_str_33, "as cast: cannot cast `", 22);
-_SL(_str_34, "` to `", 6);
-_SL(_str_35, "`", 1);
-_SL(_str_36, "none", 4);
-_SL(_str_37, "nil", 3);
-_SL(_str_38, "; code: ", 8);
-_SL(_str_39, " | code: ", 9);
-_SL(_str_40, "error", 5);
-_SL(_str_41, "00000000090000000b0000000c0000000e0000001f0000007f0000009f000000ad000000ad0000001c0600001c0600000e1800000e1800000b2000000b2000000e2000000f200000282000002820000029200000292000002a2000002e20000060200000642000006520000065200000662000006f200000fffe0000fffe0000f0ff0000f8ff0000f9ff0000fbff00003034010038340100a0bc0100a3bc010073d101007ad1010000000e0000000e0001000e0001000e0002000e001f000e0080000e00ff000e00f0010e00ff0f0e00", 416);
-_SL(_str_42, "000300006f0300008304000087040000880400008904000091050000bd050000bf050000bf050000c1050000c2050000c4050000c5050000c7050000c7050000100600001a0600004b0600005f0600007006000070060000d6060000dc060000df060000e4060000e7060000e8060000ea060000ed0600001107000011070000300700004a070000a6070000b0070000eb070000f3070000fd070000fd07000016080000190800001b080000230800002508000027080000290800002d080000590800005b080000d3080000e1080000e3080000020900003a0900003a0900003c0900003c09000041090000480900004d0900004d0900005109000057090000"
+_SL(_str_33, "array.ensure_cap_noscan: array with the flag `.nogrow` cannot grow in size, array required new size:", 100);
+_SL(_str_34, "array.ensure_cap_noscan: array needs to grow to cap (which is > 2^31):", 70);
+_SL(_str_35, "array.insert_noscan: index out of range (i,a.len):", 50);
+_SL(_str_36, "array.insert_noscan: a.len reached max_int", 42);
+_SL(_str_37, "array.insert_many: index out of range (i, a.len):", 49);
+_SL(_str_38, "array.insert_many_noscan: max_int will be exceeded by a.len:", 60);
+_SL(_str_39, "array.push_noscan: negative len", 31);
+_SL(_str_40, "array.push_noscan: len bigger than max_int", 42);
+_SL(_str_41, "array.push_many_noscan: new len exceeds max_int", 47);
+_SL(_str_42, "as cast: cannot cast `", 22);
+_SL(_str_43, "` to `", 6);
+_SL(_str_44, "`", 1);
+_SL(_str_45, "none", 4);
+_SL(_str_46, "nil", 3);
+_SL(_str_47, "; code: ", 8);
+_SL(_str_48, " | code: ", 9);
+_SL(_str_49, "error", 5);
+_SL(_str_50, "00000000090000000b0000000c0000000e0000001f0000007f0000009f000000ad000000ad0000001c0600001c0600000e1800000e1800000b2000000b2000000e2000000f200000282000002820000029200000292000002a2000002e20000060200000642000006520000065200000662000006f200000fffe0000fffe0000f0ff0000f8ff0000f9ff0000fbff00003034010038340100a0bc0100a3bc010073d101007ad1010000000e0000000e0001000e0001000e0002000e001f000e0080000e00ff000e00f0010e00ff0f0e00", 416);
+_SL(_str_51, "000300006f0300008304000087040000880400008904000091050000bd050000bf050000bf050000c1050000c2050000c4050000c5050000c7050000c7050000100600001a0600004b0600005f0600007006000070060000d6060000dc060000df060000e4060000e7060000e8060000ea060000ed0600001107000011070000300700004a070000a6070000b0070000eb070000f3070000fd070000fd07000016080000190800001b080000230800002508000027080000290800002d080000590800005b080000d3080000e1080000e3080000020900003a0900003a0900003c0900003c09000041090000480900004d0900004d0900005109000057090000"
 "62090000630900008109000081090000bc090000bc090000be090000be090000c1090000c4090000cd090000cd090000d7090000d7090000e2090000e3090000fe090000fe090000010a0000020a00003c0a00003c0a0000410a0000420a0000470a0000480a00004b0a00004d0a0000510a0000510a0000700a0000710a0000750a0000750a0000810a0000820a0000bc0a0000bc0a0000c10a0000c50a0000c70a0000c80a0000cd0a0000cd0a0000e20a0000e30a0000fa0a0000ff0a0000010b0000010b00003c0b00003c0b00003e0b00003e0b00003f0b00003f0b0000410b0000440b00004d0b00004d0b0000550b0000560b0000570b0000570b0000"
 "620b0000630b0000820b0000820b0000be0b0000be0b0000c00b0000c00b0000cd0b0000cd0b0000d70b0000d70b0000000c0000000c0000040c0000040c00003e0c0000400c0000460c0000480c00004a0c00004d0c0000550c0000560c0000620c0000630c0000810c0000810c0000bc0c0000bc0c0000bf0c0000bf0c0000c20c0000c20c0000c60c0000c60c0000cc0c0000cd0c0000d50c0000d60c0000e20c0000e30c0000000d0000010d00003b0d00003c0d00003e0d00003e0d0000410d0000440d00004d0d00004d0d0000570d0000570d0000620d0000630d0000810d0000810d0000ca0d0000ca0d0000cf0d0000cf0d0000d20d0000d40d0000"
 "d60d0000d60d0000df0d0000df0d0000310e0000310e0000340e00003a0e0000470e00004e0e0000b10e0000b10e0000b40e0000bc0e0000c80e0000cd0e0000180f0000190f0000350f0000350f0000370f0000370f0000390f0000390f0000710f00007e0f0000800f0000840f0000860f0000870f00008d0f0000970f0000990f0000bc0f0000c60f0000c60f00002d100000301000003210000037100000391000003a1000003d1000003e10000058100000591000005e100000601000007110000074100000821000008210000085100000861000008d1000008d1000009d1000009d1000005d1300005f13000012170000141700003217000034170000"
 "52170000531700007217000073170000b4170000b5170000b7170000bd170000c6170000c6170000c9170000d3170000dd170000dd1700000b1800000d1800008518000086180000a9180000a9180000201900002219000027190000281900003219000032190000391900003b190000171a0000181a00001b1a00001b1a0000561a0000561a0000581a00005e1a0000601a0000601a0000621a0000621a0000651a00006c1a0000731a00007c1a00007f1a00007f1a0000b01a0000bd1a0000be1a0000be1a0000bf1a0000c01a0000001b0000031b0000341b0000341b0000351b0000351b0000361b00003a1b00003c1b00003c1b0000421b0000421b0000"
 "6b1b0000731b0000801b0000811b0000a21b0000a51b0000a81b0000a91b0000ab1b0000ad1b0000e61b0000e61b0000e81b0000e91b0000ed1b0000ed1b0000ef1b0000f11b00002c1c0000331c0000361c0000371c0000d01c0000d21c0000d41c0000e01c0000e21c0000e81c0000ed1c0000ed1c0000f41c0000f41c0000f81c0000f91c0000c01d0000f91d0000fb1d0000ff1d00000c2000000c200000d0200000dc200000dd200000e0200000e1200000e1200000e2200000e4200000e5200000f0200000ef2c0000f12c00007f2d00007f2d0000e02d0000ff2d00002a3000002d3000002e3000002f300000993000009a3000006fa600006fa60000", 3072);
-_SL(_str_43, "70a6000072a6000074a600007da600009ea600009fa60000f0a60000f1a6000002a8000002a8000006a8000006a800000ba800000ba8000025a8000026a800002ca800002ca80000c4a80000c5a80000e0a80000f1a80000ffa80000ffa8000026a900002da9000047a9000051a9000080a9000082a90000b3a90000b3a90000b6a90000b9a90000bca90000bda90000e5a90000e5a9000029aa00002eaa000031aa000032aa000035aa000036aa000043aa000043aa00004caa00004caa00007caa00007caa0000b0aa0000b0aa0000b2aa0000b4aa0000b7aa0000b8aa0000beaa0000bfaa0000c1aa0000c1aa0000ecaa0000edaa0000f6aa0000f6aa0000"
+_SL(_str_52, "70a6000072a6000074a600007da600009ea600009fa60000f0a60000f1a6000002a8000002a8000006a8000006a800000ba800000ba8000025a8000026a800002ca800002ca80000c4a80000c5a80000e0a80000f1a80000ffa80000ffa8000026a900002da9000047a9000051a9000080a9000082a90000b3a90000b3a90000b6a90000b9a90000bca90000bda90000e5a90000e5a9000029aa00002eaa000031aa000032aa000035aa000036aa000043aa000043aa00004caa00004caa00007caa00007caa0000b0aa0000b0aa0000b2aa0000b4aa0000b7aa0000b8aa0000beaa0000bfaa0000c1aa0000c1aa0000ecaa0000edaa0000f6aa0000f6aa0000"
 "e5ab0000e5ab0000e8ab0000e8ab0000edab0000edab00001efb00001efb000000fe00000ffe000020fe00002ffe00009eff00009fff0000fd010100fd010100e0020100e0020100760301007a030100010a0100030a0100050a0100060a01000c0a01000f0a0100380a01003a0a01003f0a01003f0a0100e50a0100e60a0100240d0100270d0100ab0e0100ac0e0100460f0100500f0100011001000110010038100100461001007f10010081100100b3100100b6100100b9100100ba1001000011010002110100271101002b1101002d1101003411010073110100731101008011010081110100b6110100be110100c9110100cc110100cf110100cf110100"
 "2f12010031120100341201003412010036120100371201003e1201003e120100df120100df120100e3120100ea12010000130100011301003b1301003c1301003e1301003e13010040130100401301005713010057130100661301006c1301007013010074130100381401003f140100421401004414010046140100461401005e1401005e140100b0140100b0140100b3140100b8140100ba140100ba140100bd140100bd140100bf140100c0140100c2140100c3140100af150100af150100b2150100b5150100bc150100bd150100bf150100c0150100dc150100dd150100331601003a1601003d1601003d1601003f16010040160100ab160100ab160100"
 "ad160100ad160100b0160100b5160100b7160100b71601001d1701001f1701002217010025170100271701002b1701002f18010037180100391801003a18010030190100301901003b1901003c1901003e1901003e1901004319010043190100d4190100d7190100da190100db190100e0190100e0190100011a01000a1a0100331a0100381a01003b1a01003e1a0100471a0100471a0100511a0100561a0100591a01005b1a01008a1a0100961a0100981a0100991a0100301c0100361c0100381c01003d1c01003f1c01003f1c0100921c0100a71c0100aa1c0100b01c0100b21c0100b31c0100b51c0100b61c0100311d0100361d01003a1d01003a1d0100"
 "3c1d01003d1d01003f1d0100451d0100471d0100471d0100901d0100911d0100951d0100951d0100971d0100971d0100f31e0100f41e0100f06a0100f46a0100306b0100366b01004f6f01004f6f01008f6f0100926f0100e46f0100e46f01009dbc01009ebc010065d1010065d1010067d1010069d101006ed1010072d101007bd1010082d1010085d101008bd10100aad10100add1010042d2010044d2010000da010036da01003bda01006cda010075da010075da010084da010084da01009bda01009fda0100a1da0100afda010000e0010006e0010008e0010018e001001be0010021e0010023e0010024e0010026e001002ae0010030e1010036e10100"
 "ece20100efe20100d0e80100d6e8010044e901004ae90100fbf30100fff3010020000e007f000e0000010e00ef010e00", 2656);
-_SL(_str_44, "03090000030900003b0900003b0900003e09000040090000490900004c0900004e0900004f0900008209000083090000bf090000c0090000c7090000c8090000cb090000cc090000030a0000030a00003e0a0000400a0000830a0000830a0000be0a0000c00a0000c90a0000c90a0000cb0a0000cc0a0000020b0000030b0000400b0000400b0000470b0000480b00004b0b00004c0b0000bf0b0000bf0b0000c10b0000c20b0000c60b0000c80b0000ca0b0000cc0b0000010c0000030c0000410c0000440c0000820c0000830c0000be0c0000be0c0000c00c0000c10c0000c30c0000c40c0000c70c0000c80c0000ca0c0000cb0c0000020d0000030d0000"
+_SL(_str_53, "03090000030900003b0900003b0900003e09000040090000490900004c0900004e0900004f0900008209000083090000bf090000c0090000c7090000c8090000cb090000cc090000030a0000030a00003e0a0000400a0000830a0000830a0000be0a0000c00a0000c90a0000c90a0000cb0a0000cc0a0000020b0000030b0000400b0000400b0000470b0000480b00004b0b00004c0b0000bf0b0000bf0b0000c10b0000c20b0000c60b0000c80b0000ca0b0000cc0b0000010c0000030c0000410c0000440c0000820c0000830c0000be0c0000be0c0000c00c0000c10c0000c30c0000c40c0000c70c0000c80c0000ca0c0000cb0c0000020d0000030d0000"
 "3f0d0000400d0000460d0000480d00004a0d00004c0d0000820d0000830d0000d00d0000d10d0000d80d0000de0d0000f20d0000f30d0000330e0000330e0000b30e0000b30e00003e0f00003f0f00007f0f00007f0f000031100000311000003b1000003c10000056100000571000008410000084100000b6170000b6170000be170000c5170000c7170000c81700002319000026190000291900002b19000030190000311900003319000038190000191a00001a1a0000551a0000551a0000571a0000571a00006d1a0000721a0000041b0000041b00003b1b00003b1b00003d1b0000411b0000431b0000441b0000821b0000821b0000a11b0000a11b0000"
 "a61b0000a71b0000aa1b0000aa1b0000e71b0000e71b0000ea1b0000ec1b0000ee1b0000ee1b0000f21b0000f31b0000241c00002b1c0000341c0000351c0000e11c0000e11c0000f71c0000f71c000023a8000024a8000027a8000027a8000080a8000081a80000b4a80000c3a8000052a9000053a9000083a9000083a90000b4a90000b5a90000baa90000bba90000bea90000c0a900002faa000030aa000033aa000034aa00004daa00004daa0000ebaa0000ebaa0000eeaa0000efaa0000f5aa0000f5aa0000e3ab0000e4ab0000e6ab0000e7ab0000e9ab0000eaab0000ecab0000ecab0000001001000010010002100100021001008210010082100100"
 "b0100100b2100100b7100100b81001002c1101002c11010045110100461101008211010082110100b3110100b5110100bf110100c0110100ce110100ce1101002c1201002e12010032120100331201003512010035120100e0120100e212010002130100031301003f1301003f130100411301004413010047130100481301004b1301004d1301006213010063130100351401003714010040140100411401004514010045140100b1140100b2140100b9140100b9140100bb140100bc140100be140100be140100c1140100c1140100b0150100b1150100b8150100bb150100be150100be15010030160100321601003b1601003c1601003e1601003e160100"
 "ac160100ac160100ae160100af160100b6160100b6160100201701002117010026170100261701002c1801002e1801003818010038180100311901003519010037190100381901003d1901003d19010040190100401901004219010042190100d1190100d3190100dc190100df190100e4190100e4190100391a0100391a0100571a0100581a0100971a0100971a01002f1c01002f1c01003e1c01003e1c0100a91c0100a91c0100b11c0100b11c0100b41c0100b41c01008a1d01008e1d0100931d0100941d0100961d0100961d0100f51e0100f61e0100516f0100876f0100f06f0100f16f010066d1010066d101006dd101006dd10100", 2544);
-_SL(_str_45, "0006000005060000dd060000dd0600000f0700000f070000e2080000e20800004e0d00004e0d0000bd100100bd100100cd100100cd100100c2110100c31101003f1901003f19010041190100411901003a1a01003a1a0100841a0100891a0100461d0100461d0100", 208);
-_SL(_str_46, "a9000000a9000000ae000000ae0000003c2000003c2000004920000049200000222100002221000039210000392100009421000099210000a9210000aa2100001a2300001b23000028230000282300008823000088230000cf230000cf230000e9230000ec230000ed230000ee230000ef230000ef230000f0230000f0230000f1230000f2230000f3230000f3230000f8230000fa230000c2240000c2240000aa250000ab250000b6250000b6250000c0250000c0250000fb250000fe2500000026000001260000022600000326000004260000042600000526000005260000072600000d2600000e2600000e2600000f260000102600001126000011260000"
+_SL(_str_54, "0006000005060000dd060000dd0600000f0700000f070000e2080000e20800004e0d00004e0d0000bd100100bd100100cd100100cd100100c2110100c31101003f1901003f19010041190100411901003a1a01003a1a0100841a0100891a0100461d0100461d0100", 208);
+_SL(_str_55, "a9000000a9000000ae000000ae0000003c2000003c2000004920000049200000222100002221000039210000392100009421000099210000a9210000aa2100001a2300001b23000028230000282300008823000088230000cf230000cf230000e9230000ec230000ed230000ee230000ef230000ef230000f0230000f0230000f1230000f2230000f3230000f3230000f8230000fa230000c2240000c2240000aa250000ab250000b6250000b6250000c0250000c0250000fb250000fe2500000026000001260000022600000326000004260000042600000526000005260000072600000d2600000e2600000e2600000f260000102600001126000011260000"
 "1226000012260000142600001526000016260000172600001826000018260000192600001c2600001d2600001d2600001e2600001f2600002026000020260000212600002126000022260000232600002426000025260000262600002626000027260000292600002a2600002a2600002b2600002d2600002e2600002e2600002f2600002f260000302600003726000038260000392600003a2600003a2600003b2600003f26000040260000402600004126000041260000422600004226000043260000472600004826000053260000542600005e2600005f2600005f2600006026000060260000612600006226000063260000632600006426000064260000"
 "652600006626000067260000672600006826000068260000692600007a2600007b2600007b2600007c2600007d2600007e2600007e2600007f2600007f2600008026000085260000902600009126000092260000922600009326000093260000942600009426000095260000952600009626000097260000982600009826000099260000992600009a2600009a2600009b2600009c2600009d2600009f260000a0260000a1260000a2260000a6260000a7260000a7260000a8260000a9260000aa260000ab260000ac260000af260000b0260000b1260000b2260000bc260000bd260000be260000bf260000c3260000c4260000c5260000c6260000c7260000"
 "c8260000c8260000c9260000cd260000ce260000ce260000cf260000cf260000d0260000d0260000d1260000d1260000d2260000d2260000d3260000d3260000d4260000d4260000d5260000e8260000e9260000e9260000ea260000ea260000eb260000ef260000f0260000f1260000f2260000f3260000f4260000f4260000f5260000f5260000f6260000f6260000f7260000f9260000fa260000fa260000fb260000fc260000fd260000fd260000fe26000001270000022700000227000003270000042700000527000005270000082700000c2700000d2700000d2700000e2700000e2700000f2700000f27000010270000112700001227000012270000"
 "142700001427000016270000162700001d2700001d270000212700002127000028270000282700003327000034270000442700004427000047270000472700004c2700004c2700004e2700004e270000532700005527000057270000572700006327000063270000642700006427000065270000672700009527000097270000a1270000a1270000b0270000b0270000bf270000bf2700003429000035290000052b0000072b00001b2b00001c2b0000502b0000502b0000552b0000552b000030300000303000003d3000003d3000009732000097320000993200009932000000f0010003f0010004f0010004f0010005f00100cef00100cff00100cff00100"
 "d0f00100fff001000df101000ff101002ff101002ff101006cf101006ff1010070f1010071f101007ef101007ff101008ef101008ef1010091f101009af10100adf10100e5f1010001f2010002f2010003f201000ff201001af201001af201002ff201002ff2010032f201003af201003cf201003ff2010049f201004ff2010050f2010051f2010052f20100fff2010000f301000cf301000df301000ef301000ff301000ff3010010f3010010f3010011f3010011f3010012f3010012f3010013f3010015f3010016f3010018f3010019f3010019f301001af301001af301001bf301001bf301001cf301001cf301001df301001ef301001ff3010020f30100", 3072);
-_SL(_str_47, "21f3010021f3010022f3010023f3010024f301002cf301002df301002ff3010030f3010031f3010032f3010033f3010034f3010035f3010036f3010036f3010037f301004af301004bf301004bf301004cf301004ff3010050f3010050f3010051f301007bf301007cf301007cf301007df301007df301007ef301007ff3010080f3010093f3010094f3010095f3010096f3010097f3010098f3010098f3010099f301009bf301009cf301009df301009ef301009ff30100a0f30100c4f30100c5f30100c5f30100c6f30100c6f30100c7f30100c7f30100c8f30100c8f30100c9f30100c9f30100caf30100caf30100cbf30100cef30100cff30100d3f30100"
+_SL(_str_56, "21f3010021f3010022f3010023f3010024f301002cf301002df301002ff3010030f3010031f3010032f3010033f3010034f3010035f3010036f3010036f3010037f301004af301004bf301004bf301004cf301004ff3010050f3010050f3010051f301007bf301007cf301007cf301007df301007df301007ef301007ff3010080f3010093f3010094f3010095f3010096f3010097f3010098f3010098f3010099f301009bf301009cf301009df301009ef301009ff30100a0f30100c4f30100c5f30100c5f30100c6f30100c6f30100c7f30100c7f30100c8f30100c8f30100c9f30100c9f30100caf30100caf30100cbf30100cef30100cff30100d3f30100"
 "d4f30100dff30100e0f30100e3f30100e4f30100e4f30100e5f30100f0f30100f1f30100f2f30100f3f30100f3f30100f4f30100f4f30100f5f30100f5f30100f6f30100f6f30100f7f30100f7f30100f8f30100faf3010000f4010007f4010008f4010008f4010009f401000bf401000cf401000ef401000ff4010010f4010011f4010012f4010013f4010013f4010014f4010014f4010015f4010015f4010016f4010016f4010017f4010029f401002af401002af401002bf401003ef401003ff401003ff4010040f4010040f4010041f4010041f4010042f4010064f4010065f4010065f4010066f401006bf401006cf401006df401006ef40100acf40100"
 "adf40100adf40100aef40100b5f40100b6f40100b7f40100b8f40100ebf40100ecf40100edf40100eef40100eef40100eff40100eff40100f0f40100f4f40100f5f40100f5f40100f6f40100f7f40100f8f40100f8f40100f9f40100fcf40100fdf40100fdf40100fef40100fef40100fff4010002f5010003f5010003f5010004f5010007f5010008f5010008f5010009f5010009f501000af5010014f5010015f5010015f5010016f501002bf501002cf501002df501002ef501003df5010046f5010048f5010049f501004af501004bf501004ef501004ff501004ff5010050f501005bf501005cf5010067f5010068f501006ef501006ff5010070f50100"
 "71f5010072f5010073f5010079f501007af501007af501007bf5010086f5010087f5010087f5010088f5010089f501008af501008df501008ef501008ff5010090f5010090f5010091f5010094f5010095f5010096f5010097f50100a3f50100a4f50100a4f50100a5f50100a5f50100a6f50100a7f50100a8f50100a8f50100a9f50100b0f50100b1f50100b2f50100b3f50100bbf50100bcf50100bcf50100bdf50100c1f50100c2f50100c4f50100c5f50100d0f50100d1f50100d3f50100d4f50100dbf50100dcf50100def50100dff50100e0f50100e1f50100e1f50100e2f50100e2f50100e3f50100e3f50100e4f50100e7f50100e8f50100e8f50100"
 "e9f50100eef50100eff50100eff50100f0f50100f2f50100f3f50100f3f50100f4f50100f9f50100faf50100faf50100fbf50100fff5010000f6010000f6010001f6010006f6010007f6010008f6010009f601000df601000ef601000ef601000ff601000ff6010010f6010010f6010011f6010011f6010012f6010014f6010015f6010015f6010016f6010016f6010017f6010017f6010018f6010018f6010019f6010019f601001af601001af601001bf601001bf601001cf601001ef601001ff601001ff6010020f6010025f6010026f6010027f6010028f601002bf601002cf601002cf601002df601002df601002ef601002ff6010030f6010033f60100"
 "34f6010034f6010035f6010035f6010036f6010036f6010037f6010040f6010041f6010044f6010045f601004ff6010080f6010080f6010081f6010082f6010083f6010085f6010086f6010086f6010087f6010087f6010088f6010088f6010089f6010089f601008af601008bf601008cf601008cf601008df601008df601008ef601008ef601008ff601008ff6010090f6010090f6010091f6010093f6010094f6010094f6010095f6010095f6010096f6010096f6010097f6010097f6010098f6010098f6010099f601009af601009bf60100a1f60100a2f60100a2f60100a3f60100a3f60100a4f60100a5f60100a6f60100a6f60100a7f60100adf60100", 3072);
-_SL(_str_48, "aef60100b1f60100b2f60100b2f60100b3f60100b5f60100b6f60100b6f60100b7f60100b8f60100b9f60100bef60100bff60100bff60100c0f60100c0f60100c1f60100c5f60100c6f60100caf60100cbf60100cbf60100ccf60100ccf60100cdf60100cff60100d0f60100d0f60100d1f60100d2f60100d3f60100d4f60100d5f60100d5f60100d6f60100d7f60100d8f60100dff60100e0f60100e5f60100e6f60100e8f60100e9f60100e9f60100eaf60100eaf60100ebf60100ecf60100edf60100eff60100f0f60100f0f60100f1f60100f2f60100f3f60100f3f60100f4f60100f6f60100f7f60100f8f60100f9f60100f9f60100faf60100faf60100"
+_SL(_str_57, "aef60100b1f60100b2f60100b2f60100b3f60100b5f60100b6f60100b6f60100b7f60100b8f60100b9f60100bef60100bff60100bff60100c0f60100c0f60100c1f60100c5f60100c6f60100caf60100cbf60100cbf60100ccf60100ccf60100cdf60100cff60100d0f60100d0f60100d1f60100d2f60100d3f60100d4f60100d5f60100d5f60100d6f60100d7f60100d8f60100dff60100e0f60100e5f60100e6f60100e8f60100e9f60100e9f60100eaf60100eaf60100ebf60100ecf60100edf60100eff60100f0f60100f0f60100f1f60100f2f60100f3f60100f3f60100f4f60100f6f60100f7f60100f8f60100f9f60100f9f60100faf60100faf60100"
 "fbf60100fcf60100fdf60100fff6010074f701007ff70100d5f70100dff70100e0f70100ebf70100ecf70100fff701000cf801000ff8010048f801004ff801005af801005ff8010088f801008ff80100aef80100fff801000cf901000cf901000df901000ff9010010f9010018f9010019f901001ef901001ff901001ff9010020f9010027f9010028f901002ff9010030f9010030f9010031f9010032f9010033f901003af901003cf901003ef901003ff901003ff9010040f9010045f9010047f901004bf901004cf901004cf901004df901004ff9010050f901005ef901005ff901006bf901006cf9010070f9010071f9010071f9010072f9010072f90100"
 "73f9010076f9010077f9010078f9010079f9010079f901007af901007af901007bf901007bf901007cf901007ff9010080f9010084f9010085f9010091f9010092f9010097f9010098f90100a2f90100a3f90100a4f90100a5f90100aaf90100abf90100adf90100aef90100aff90100b0f90100b9f90100baf90100bff90100c0f90100c0f90100c1f90100c2f90100c3f90100caf90100cbf90100cbf90100ccf90100ccf90100cdf90100cff90100d0f90100e6f90100e7f90100fff9010000fa01006ffa010070fa010073fa010074fa010074fa010075fa010077fa010078fa01007afa01007bfa01007ffa010080fa010082fa010083fa010086fa0100"
 "87fa01008ffa010090fa010095fa010096fa0100a8fa0100a9fa0100affa0100b0fa0100b6fa0100b7fa0100bffa0100c0fa0100c2fa0100c3fa0100cffa0100d0fa0100d6fa0100d7fa0100fffa010000fc0100fdff0100", 1712);
-_SL(_str_49, "00102030405060708090011121314151617181910212223242526272829203132333435363738393041424344454647484940515253545556575859506162636465666768696071727374757677787970818283848586878889809192939495969798999", 200);
-_SL(_str_50, "0", 1);
-_SL(_str_51, "-2147483648", 11);
-_SL(_str_52, "-9223372036854775808", 20);
-_SL(_str_53, "true", 4);
-_SL(_str_54, "false", 5);
-_SL(_str_55, "00", 2);
-_SL(_str_56, "0x", 2);
-_SL(_str_57, "`\\0`", 4);
-_SL(_str_58, "`\\a`", 4);
-_SL(_str_59, "`\\b`", 4);
-_SL(_str_60, "`\\t`", 4);
-_SL(_str_61, "`\\n`", 4);
-_SL(_str_62, "`\\v`", 4);
-_SL(_str_63, "`\\f`", 4);
-_SL(_str_64, "`\\r`", 4);
-_SL(_str_65, "`\\e`", 4);
-_SL(_str_66, "-", 1);
-_SL(_str_67, "map.hash_fn is nil map_ptr=", 27);
-_SL(_str_68, " key_bytes=", 11);
-_SL(_str_69, " value_bytes=", 13);
-_SL(_str_70, " even_index=", 12);
-_SL(_str_71, " shift=", 7);
-_SL(_str_72, " metas=", 7);
-_SL(_str_73, " prev2=", 7);
-_SL(_str_74, " prev1=", 7);
-_SL(_str_75, " w0=", 4);
-_SL(_str_76, " w1=", 4);
-_SL(_str_77, " w2=", 4);
-_SL(_str_78, " w3=", 4);
-_SL(_str_79, " w4=", 4);
-_SL(_str_80, " w5=", 4);
-_SL(_str_81, " w6=", 4);
-_SL(_str_82, " w7=", 4);
-_SL(_str_83, " hash_fn=", 9);
-_SL(_str_84, "Probe overflow", 14);
-_SL(_str_85, "map.reserve: max_int will be exceeded", 37);
-_SL(_str_86, ":", 1);
-_SL(_str_87, ": FAIL: fn ", 11);
-_SL(_str_88, ": assert ", 9);
-_SL(_str_89, "call", 4);
-_SL(_str_90, "   left value: ", 15);
-_SL(_str_91, " = ", 3);
-_SL(_str_92, "  right value: ", 15);
-_SL(_str_93, "      message: ", 15);
-_SL(_str_94, "tos(): nil string", 17);
-_SL(_str_95, "tos2: nil string", 16);
-_SL(_str_96, "tos3: nil string", 16);
-_SL(_str_97, "string.replace_each(): odd number of strings", 44);
-_SL(_str_98, "string.replace_each(): result is too large", 42);
-_SL(_str_99, "string.replace_each(): invalid result length", 44);
-_SL(_str_100, "string.replace_char(): tab length too short", 43);
-_SL(_str_101, "t", 1);
-_SL(_str_102, "_", 1);
-_SL(_str_103, "0123456789abcdef", 16);
-_SL(_str_104, "0b", 2);
-_SL(_str_105, "01", 2);
-_SL(_str_106, " \n\t\013\014\r", 6);
-_SL(_str_107, "substr(", 7);
-_SL(_str_108, ") out of bounds (len=", 21);
-_SL(_str_109, ") s=", 4);
-_SL(_str_110, "string index out of range(idx,s.len):", 37);
-_SL(_str_111, "string index out of range(idx,s.len): ", 38);
-_SL(_str_112, "Warning: `strip_margin` cannot use white-space as a delimiter", 61);
-_SL(_str_113, "    Defaulting to `|`", 21);
-_SL(_str_114, "no_str", 6);
-_SL(_str_115, "c", 1);
-_SL(_str_116, "u8", 2);
-_SL(_str_117, "i8", 2);
-_SL(_str_118, "u16", 3);
-_SL(_str_119, "i16", 3);
-_SL(_str_120, "u32", 3);
-_SL(_str_121, "i32", 3);
-_SL(_str_122, "u64", 3);
-_SL(_str_123, "i64", 3);
-_SL(_str_124, "f32", 3);
-_SL(_str_125, "f64", 3);
-_SL(_str_126, "s", 1);
-_SL(_str_127, "p", 1);
-_SL(_str_128, "r", 1);
-_SL(_str_129, "vp", 2);
-_SL(_str_130, "-0", 2);
-_SL(_str_131, "+inf", 4);
-_SL(_str_132, "+INF", 4);
-_SL(_str_133, "-inf", 4);
-_SL(_str_134, "-INF", 4);
-_SL(_str_135, "***ERROR!***", 12);
-_SL(_str_136, "0xfe10", 6);
-_SL(_str_137, "0xfe0e", 6);
-_SL(_str_138, "0xfe0f", 6);
-_SL(_str_139, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"'\"), ", 52);
-_SL(_str_140, ", {.d_s = ", 10);
-_SL(_str_141, "}, 0, 0, 0},{_S(\"'\"), 0, {0}, 0, 0, 0}}))", 41);
-_SL(_str_142, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"\\`\"), ", 53);
-_SL(_str_143, "}, 0, 0, 0},{_S(\"\\`\"), 0, {0}, 0, 0, 0}}))", 42);
-_SL(_str_144, "builtin__str_intp(1, _MOV((StrIntpData[]){{_SLIT0, ", 51);
-_SL(_str_145, ", {.d_f32 = ", 12);
-_SL(_str_146, " }, 0, 0, 0}}))", 15);
-_SL(_str_147, ", {.d_f64 = ", 12);
-_SL(_str_148, "%%", 2);
-_SL(_str_149, "No string interpolation %% parameters", 37);
-_SL(_str_150, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"", 47);
-_SL(_str_151, "\"), ", 4);
-_SL(_str_152, " }, 0, 0, 0},{_S(\"", 18);
-_SL(_str_153, "\"), 0, {0}, 0, 0, 0}}))", 23);
-_SL(_str_154, "builtin__str_intp(1, _MOV((StrIntpData[]){{_S(\"", 47);
-_SL(_str_155, "attempted to decode too many bytes, utf-8 is limited to four bytes maximum", 74);
-_SL(_str_156, "(", 1);
-_SL(_str_157, " < 0", 4);
-_SL(_str_158, "memory allocation failure", 25);
-_SL(_str_159, "malloc", 6);
-_SL(_str_160, "malloc_noscan", 13);
-_SL(_str_161, "malloc_uninit", 13);
-_SL(_str_162, "malloc_noscan_uninit", 20);
-_SL(_str_163, "malloc_uncollectable", 20);
-_SL(_str_164, "v_realloc", 9);
-_SL(_str_165, "realloc_data", 12);
-_SL(_str_166, "vcalloc", 7);
-_SL(_str_167, "memdup_align", 12);
-_SL(_str_168, "builtin__", 9);
-_SL(_str_169, "__ptr__", 7);
-_SL(_str_170, "&", 1);
-_SL(_str_171, "_T_", 3);
-_SL(_str_172, "__", 2);
-_SL(_str_173, "[", 1);
-_SL(_str_174, "]", 1);
-_SL(_str_175, "main.main", 9);
-_SL(_str_176, "main", 4);
-_SL(_str_177, "\t", 1);
-_SL(_str_178, "print_backtrace_skipping_top_frames is not implemented. skipframes: ", 68);
-_SL(_str_179, " 0x", 3);
-_SL(_str_180, " \t", 2);
-_SL(_str_181, " + ", 3);
-_SL(_str_182, "in ", 3);
-_SL(_str_183, "<generated>", 11);
-_SL(_str_184, ".tmp.c:", 7);
-_SL(_str_185, ".v3cc.", 6);
-_SL(_str_186, "/proc/self/exe", 14);
-_SL(_str_187, "/", 1);
-_SL(_str_188, "'", 1);
-_SL(_str_189, "'\\''", 4);
-_SL(_str_190, "at_exit failed", 14);
-_SL(_str_191, "fixed array index out of range (index: ", 39);
-_SL(_str_192, ", len: ", 7);
-_SL(_str_193, "slice index out of range for int: ", 34);
-_SL(_str_194, "c53fad0", 7);
-_SL(_str_195, " unknown", 8);
-_SL(_str_196, "-0.0", 4);
-_SL(_str_197, "0.0", 3);
-_SL(_str_198, "map_enum_fn: invalid kind", 25);
-_SL(_str_199, "map_enum_fn: invalid esize", 26);
-_SL(_str_200, "V panic: ", 9);
-_SL(_str_201, "     at: ", 9);
-_SL(_str_202, " in ", 4);
-_SL(_str_203, "()", 2);
-_SL(_str_204, " v hash: ", 9);
-_SL(_str_205, "    pid: ", 9);
-_SL(_str_206, "    tid: ", 9);
-_SL(_str_207, "option not set (", 16);
-_SL(_str_208, "result not set (", 16);
-_SL(_str_209, "\n\tpanic: ", 9);
-_SL(_str_210, " [recovered]", 12);
-_SL(_str_211, "starting main.main...", 21);
-_SL(_str_212, "description", 11);
-_SL(_str_213, "red", 3);
-_SL(_str_214, "description1", 12);
-_SL(_str_215, "green", 5);
-_SL(_str_216, "description2", 12);
-_SL(_str_217, "blue", 4);
-_SL(_str_218, "description3", 12);
-_SL(_str_219, "black", 5);
-_SL(_str_220, "Hello from V", 12);
-_SL(_str_221, "hi", 2);
-_SL(_str_222, "strings.get_close_matches: cutoff must be in 0..100, got ", 57);
-_SL(_str_223, "strings.TabWriter: column width overflow", 40);
-_SL(_str_224, "common_parse_uint: wrong base ", 30);
-_SL(_str_225, " for ", 5);
-_SL(_str_226, "common_parse_uint: wrong bit size ", 34);
-_SL(_str_227, "common_parse_uint: integer overflow ", 36);
-_SL(_str_228, "common_parse_uint: syntax error ", 32);
-_SL(_str_229, "common_parse_int: syntax error ", 31);
-_SL(_str_230, "common_parse_int: integer overflow ", 35);
-_SL(_str_231, "strconv.atoi: parsing \"\": empty string", 38);
-_SL(_str_232, "strconv.atoi: parsing \"", 23);
-_SL(_str_233, "\": no number after sign", 23);
-_SL(_str_234, "\": values cannot start or end with underscores", 46);
-_SL(_str_235, "\": consecutives underscores are not allowed", 43);
-_SL(_str_236, "\": invalid radix 10 character", 29);
-_SL(_str_237, "\": integer overflow", 19);
-_SL(_str_238, "\": integer underflow", 20);
-_SL(_str_239, "strconv.atoi64: parsing \"", 25);
-_SL(_str_240, "\": ", 3);
-_SL(_str_241, "integer overflow", 16);
-_SL(_str_242, "integer underflow", 17);
-_SL(_str_243, "strconv.atou: parsing \"\": empty string", 38);
-_SL(_str_244, "strconv.atou: parsing \"{s}\" : negative value", 44);
-_SL(_str_245, "strconv.atou: parsing \"", 23);
-_SL(_str_246, "0.", 2);
-_SL(_str_247, ".0", 2);
-_SL(_str_248, "1", 1);
-_SL(_str_249, "T", 1);
-_SL(_str_250, "TRUE", 4);
-_SL(_str_251, "True", 4);
-_SL(_str_252, "f", 1);
-_SL(_str_253, "F", 1);
-_SL(_str_254, "FALSE", 5);
-_SL(_str_255, "False", 5);
-_SL(_str_256, "strconv: ParseBool: parsing \"", 29);
-_SL(_str_257, "\": invalid syntax", 17);
-_SL(_str_258, "strconv: invalid syntax", 23);
-_SL(_str_259, "nan", 3);
-_SL(_str_260, "-0e+00", 6);
-_SL(_str_261, "0e+00", 5);
-_SL(_str_262, "shiftedSum <= math.max_u32", 26);
-_SL(_str_263, "q < pow5_inv_split_32.len", 25);
-_SL(_str_264, "i < pow5_split_32.len", 21);
-_SL(_str_265, "e >= 0", 6);
-_SL(_str_266, "e <= 1650", 9);
-_SL(_str_267, "e <= 2620", 9);
-_SL(_str_268, "e <= 3528", 9);
-_SL(_str_269, "shift < 64", 10);
-_SL(_str_270, "expected a number found an empty string", 39);
-_SL(_str_271, "inf", 3);
-_SL(_str_272, "infinity", 8);
-_SL(_str_273, "+infinity", 9);
-_SL(_str_274, "-infinity", 9);
-_SL(_str_275, "extra char after number", 23);
-_SL(_str_276, "not a number", 12);
-_SL(_str_277, "strconv.atof64: parsing \"", 25);
-_SL(_str_278, "\": value out of range", 21);
-_SL(_str_279, "+", 1);
-_SL(_str_280, "e-", 2);
-_SL(_str_281, "e+", 2);
-_SL(_str_282, "0123456789abcdefghijklmnopqrstuvwxyz", 36);
-_SL(_str_283, "invalid radix, it should be => 2 and <= 36, actual:", 51);
-_SL(_str_284, "Float conversion error!!", 24);
-_SL(_str_285, "% conversion specifiers number mismatch (expected %, given args)", 64);
-_SL(_str_286, "0X", 2);
-_SL(_str_287, "closure lifetime used after dispose", 35);
-_SL(_str_288, "closure lifetime used from a different thread", 45);
-_SL(_str_289, "closure lifetime frames can not be nested", 41);
-_SL(_str_290, "closure lifetime frame while suspended", 38);
-_SL(_str_291, "another closure lifetime is already active on this thread", 57);
-_SL(_str_292, "invalid closure lifetime frame token", 36);
-_SL(_str_293, "closure lifetime reclaim while a frame is active", 48);
-_SL(_str_294, "closure lifetime dispose while a frame is active", 48);
-_SL(_str_295, "closure lifetime dispose while suspended", 40);
-_SL(_str_296, "Overflow Error", 14);
-_SL(_str_297, "Divide by Zero Error", 20);
-_SL(_str_298, "000300006f0300008304000087040000880400008904000091050000bd050000bf050000bf050000c1050000c2050000c4050000c5050000c7050000c7050000100600001a0600004b0600005f0600007006000070060000d6060000dc060000df060000e4060000e7060000e8060000ea060000ed0600001107000011070000300700004a070000a6070000b0070000eb070000f3070000fd070000fd07000016080000190800001b080000230800002508000027080000290800002d080000590800005b080000d3080000e1080000e3080000020900003a0900003a0900003c0900003c09000041090000480900004d0900004d0900005109000057090000"
+_SL(_str_58, "00102030405060708090011121314151617181910212223242526272829203132333435363738393041424344454647484940515253545556575859506162636465666768696071727374757677787970818283848586878889809192939495969798999", 200);
+_SL(_str_59, "0", 1);
+_SL(_str_60, "-9223372036854775808", 20);
+_SL(_str_61, "true", 4);
+_SL(_str_62, "false", 5);
+_SL(_str_63, "00", 2);
+_SL(_str_64, "0x", 2);
+_SL(_str_65, "`\\0`", 4);
+_SL(_str_66, "`\\a`", 4);
+_SL(_str_67, "`\\b`", 4);
+_SL(_str_68, "`\\t`", 4);
+_SL(_str_69, "`\\n`", 4);
+_SL(_str_70, "`\\v`", 4);
+_SL(_str_71, "`\\f`", 4);
+_SL(_str_72, "`\\r`", 4);
+_SL(_str_73, "`\\e`", 4);
+_SL(_str_74, "-", 1);
+_SL(_str_75, "map.hash_fn is nil map_ptr=", 27);
+_SL(_str_76, " key_bytes=", 11);
+_SL(_str_77, " value_bytes=", 13);
+_SL(_str_78, " even_index=", 12);
+_SL(_str_79, " shift=", 7);
+_SL(_str_80, " metas=", 7);
+_SL(_str_81, " prev2=", 7);
+_SL(_str_82, " prev1=", 7);
+_SL(_str_83, " w0=", 4);
+_SL(_str_84, " w1=", 4);
+_SL(_str_85, " w2=", 4);
+_SL(_str_86, " w3=", 4);
+_SL(_str_87, " w4=", 4);
+_SL(_str_88, " w5=", 4);
+_SL(_str_89, " w6=", 4);
+_SL(_str_90, " w7=", 4);
+_SL(_str_91, " hash_fn=", 9);
+_SL(_str_92, "Probe overflow", 14);
+_SL(_str_93, "map.reserve: max_int will be exceeded", 37);
+_SL(_str_94, ":", 1);
+_SL(_str_95, ": FAIL: fn ", 11);
+_SL(_str_96, ": assert ", 9);
+_SL(_str_97, "call", 4);
+_SL(_str_98, "   left value: ", 15);
+_SL(_str_99, " = ", 3);
+_SL(_str_100, "  right value: ", 15);
+_SL(_str_101, "      message: ", 15);
+_SL(_str_102, "tos(): nil string", 17);
+_SL(_str_103, "tos2: nil string", 16);
+_SL(_str_104, "tos3: nil string", 16);
+_SL(_str_105, "string.replace_each(): odd number of strings", 44);
+_SL(_str_106, "string.replace_each(): result is too large", 42);
+_SL(_str_107, "string.replace_each(): invalid result length", 44);
+_SL(_str_108, "string.replace_char(): tab length too short", 43);
+_SL(_str_109, "t", 1);
+_SL(_str_110, "_", 1);
+_SL(_str_111, "0123456789abcdef", 16);
+_SL(_str_112, "0b", 2);
+_SL(_str_113, "01", 2);
+_SL(_str_114, " \n\t\013\014\r", 6);
+_SL(_str_115, "substr(", 7);
+_SL(_str_116, ") out of bounds (len=", 21);
+_SL(_str_117, ") s=", 4);
+_SL(_str_118, "string index out of range(idx,s.len):", 37);
+_SL(_str_119, "string index out of range(idx,s.len): ", 38);
+_SL(_str_120, "Warning: `strip_margin` cannot use white-space as a delimiter", 61);
+_SL(_str_121, "    Defaulting to `|`", 21);
+_SL(_str_122, "no_str", 6);
+_SL(_str_123, "c", 1);
+_SL(_str_124, "u8", 2);
+_SL(_str_125, "i8", 2);
+_SL(_str_126, "u16", 3);
+_SL(_str_127, "i16", 3);
+_SL(_str_128, "u32", 3);
+_SL(_str_129, "i32", 3);
+_SL(_str_130, "u64", 3);
+_SL(_str_131, "i64", 3);
+_SL(_str_132, "f32", 3);
+_SL(_str_133, "f64", 3);
+_SL(_str_134, "s", 1);
+_SL(_str_135, "p", 1);
+_SL(_str_136, "r", 1);
+_SL(_str_137, "vp", 2);
+_SL(_str_138, "-0", 2);
+_SL(_str_139, "+inf", 4);
+_SL(_str_140, "+INF", 4);
+_SL(_str_141, "-inf", 4);
+_SL(_str_142, "-INF", 4);
+_SL(_str_143, "***ERROR!***", 12);
+_SL(_str_144, "0xfe10", 6);
+_SL(_str_145, "0xfe0e", 6);
+_SL(_str_146, "0xfe0f", 6);
+_SL(_str_147, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"'\"), ", 52);
+_SL(_str_148, ", {.d_s = ", 10);
+_SL(_str_149, "}, 0, 0, 0},{_S(\"'\"), 0, {0}, 0, 0, 0}}))", 41);
+_SL(_str_150, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"\\`\"), ", 53);
+_SL(_str_151, "}, 0, 0, 0},{_S(\"\\`\"), 0, {0}, 0, 0, 0}}))", 42);
+_SL(_str_152, "builtin__str_intp(1, _MOV((StrIntpData[]){{_SLIT0, ", 51);
+_SL(_str_153, ", {.d_f32 = ", 12);
+_SL(_str_154, " }, 0, 0, 0}}))", 15);
+_SL(_str_155, ", {.d_f64 = ", 12);
+_SL(_str_156, "%%", 2);
+_SL(_str_157, "No string interpolation %% parameters", 37);
+_SL(_str_158, "builtin__str_intp(2, _MOV((StrIntpData[]){{_S(\"", 47);
+_SL(_str_159, "\"), ", 4);
+_SL(_str_160, " }, 0, 0, 0},{_S(\"", 18);
+_SL(_str_161, "\"), 0, {0}, 0, 0, 0}}))", 23);
+_SL(_str_162, "builtin__str_intp(1, _MOV((StrIntpData[]){{_S(\"", 47);
+_SL(_str_163, "attempted to decode too many bytes, utf-8 is limited to four bytes maximum", 74);
+_SL(_str_164, "(", 1);
+_SL(_str_165, " < 0", 4);
+_SL(_str_166, "memory allocation failure", 25);
+_SL(_str_167, "malloc", 6);
+_SL(_str_168, "malloc_noscan", 13);
+_SL(_str_169, "malloc_uninit", 13);
+_SL(_str_170, "malloc_noscan_uninit", 20);
+_SL(_str_171, "malloc_uncollectable", 20);
+_SL(_str_172, "v_realloc", 9);
+_SL(_str_173, "realloc_data", 12);
+_SL(_str_174, "vcalloc", 7);
+_SL(_str_175, "vcalloc_noscan", 14);
+_SL(_str_176, "memdup_align", 12);
+_SL(_str_177, "builtin__", 9);
+_SL(_str_178, "__ptr__", 7);
+_SL(_str_179, "&", 1);
+_SL(_str_180, "_T_", 3);
+_SL(_str_181, "__", 2);
+_SL(_str_182, "[", 1);
+_SL(_str_183, "]", 1);
+_SL(_str_184, "main.main", 9);
+_SL(_str_185, "main", 4);
+_SL(_str_186, "\t", 1);
+_SL(_str_187, " 0x", 3);
+_SL(_str_188, " \t", 2);
+_SL(_str_189, " + ", 3);
+_SL(_str_190, "in ", 3);
+_SL(_str_191, "<generated>", 11);
+_SL(_str_192, ".tmp.c:", 7);
+_SL(_str_193, ".v3cc.", 6);
+_SL(_str_194, "/proc/self/exe", 14);
+_SL(_str_195, "/", 1);
+_SL(_str_196, "'", 1);
+_SL(_str_197, "'\\''", 4);
+_SL(_str_198, "backtrace_symbols is missing => printing backtraces is not available.", 69);
+_SL(_str_199, "Some libc implementations like musl simply do not provide it.", 61);
+_SL(_str_200, "at_exit failed", 14);
+_SL(_str_201, "fixed array index out of range (index: ", 39);
+_SL(_str_202, ", len: ", 7);
+_SL(_str_203, "slice index out of range for int: ", 34);
+_SL(_str_204, "c53fad0", 7);
+_SL(_str_205, " unknown", 8);
+_SL(_str_206, "-0.0", 4);
+_SL(_str_207, "0.0", 3);
+_SL(_str_208, "map_enum_fn: invalid kind", 25);
+_SL(_str_209, "map_enum_fn: invalid esize", 26);
+_SL(_str_210, "V panic: ", 9);
+_SL(_str_211, "     at: ", 9);
+_SL(_str_212, " in ", 4);
+_SL(_str_213, "()", 2);
+_SL(_str_214, " v hash: ", 9);
+_SL(_str_215, "    pid: ", 9);
+_SL(_str_216, "    tid: ", 9);
+_SL(_str_217, "option not set (", 16);
+_SL(_str_218, "result not set (", 16);
+_SL(_str_219, "\n\tpanic: ", 9);
+_SL(_str_220, " [recovered]", 12);
+_SL(_str_221, "starting main.main...", 21);
+_SL(_str_222, "description", 11);
+_SL(_str_223, "red", 3);
+_SL(_str_224, "description1", 12);
+_SL(_str_225, "green", 5);
+_SL(_str_226, "description2", 12);
+_SL(_str_227, "blue", 4);
+_SL(_str_228, "description3", 12);
+_SL(_str_229, "black", 5);
+_SL(_str_230, "Hello from V", 12);
+_SL(_str_231, "hi", 2);
+_SL(_str_232, "strings.get_close_matches: cutoff must be in 0..100, got ", 57);
+_SL(_str_233, "strings.TabWriter: column width overflow", 40);
+_SL(_str_234, "common_parse_uint: wrong base ", 30);
+_SL(_str_235, " for ", 5);
+_SL(_str_236, "common_parse_uint: wrong bit size ", 34);
+_SL(_str_237, "common_parse_uint: integer overflow ", 36);
+_SL(_str_238, "common_parse_uint: syntax error ", 32);
+_SL(_str_239, "common_parse_int: syntax error ", 31);
+_SL(_str_240, "common_parse_int: integer overflow ", 35);
+_SL(_str_241, "strconv.atoi: parsing \"\": empty string", 38);
+_SL(_str_242, "strconv.atoi: parsing \"", 23);
+_SL(_str_243, "\": no number after sign", 23);
+_SL(_str_244, "\": values cannot start or end with underscores", 46);
+_SL(_str_245, "\": consecutives underscores are not allowed", 43);
+_SL(_str_246, "\": invalid radix 10 character", 29);
+_SL(_str_247, "\": integer overflow", 19);
+_SL(_str_248, "\": integer underflow", 20);
+_SL(_str_249, "strconv.atoi64: parsing \"", 25);
+_SL(_str_250, "\": ", 3);
+_SL(_str_251, "integer overflow", 16);
+_SL(_str_252, "integer underflow", 17);
+_SL(_str_253, "strconv.atou: parsing \"\": empty string", 38);
+_SL(_str_254, "strconv.atou: parsing \"{s}\" : negative value", 44);
+_SL(_str_255, "strconv.atou: parsing \"", 23);
+_SL(_str_256, "0.", 2);
+_SL(_str_257, ".0", 2);
+_SL(_str_258, "1", 1);
+_SL(_str_259, "T", 1);
+_SL(_str_260, "TRUE", 4);
+_SL(_str_261, "True", 4);
+_SL(_str_262, "f", 1);
+_SL(_str_263, "F", 1);
+_SL(_str_264, "FALSE", 5);
+_SL(_str_265, "False", 5);
+_SL(_str_266, "strconv: ParseBool: parsing \"", 29);
+_SL(_str_267, "\": invalid syntax", 17);
+_SL(_str_268, "strconv: invalid syntax", 23);
+_SL(_str_269, "nan", 3);
+_SL(_str_270, "-0e+00", 6);
+_SL(_str_271, "0e+00", 5);
+_SL(_str_272, "shiftedSum <= math.max_u32", 26);
+_SL(_str_273, "q < pow5_inv_split_32.len", 25);
+_SL(_str_274, "i < pow5_split_32.len", 21);
+_SL(_str_275, "e >= 0", 6);
+_SL(_str_276, "e <= 1650", 9);
+_SL(_str_277, "e <= 2620", 9);
+_SL(_str_278, "e <= 3528", 9);
+_SL(_str_279, "shift < 64", 10);
+_SL(_str_280, "expected a number found an empty string", 39);
+_SL(_str_281, "inf", 3);
+_SL(_str_282, "infinity", 8);
+_SL(_str_283, "+infinity", 9);
+_SL(_str_284, "-infinity", 9);
+_SL(_str_285, "extra char after number", 23);
+_SL(_str_286, "not a number", 12);
+_SL(_str_287, "strconv.atof64: parsing \"", 25);
+_SL(_str_288, "\": value out of range", 21);
+_SL(_str_289, "+", 1);
+_SL(_str_290, "e-", 2);
+_SL(_str_291, "e+", 2);
+_SL(_str_292, "0123456789abcdefghijklmnopqrstuvwxyz", 36);
+_SL(_str_293, "invalid radix, it should be => 2 and <= 36, actual:", 51);
+_SL(_str_294, "Float conversion error!!", 24);
+_SL(_str_295, "% conversion specifiers number mismatch (expected %, given args)", 64);
+_SL(_str_296, "0X", 2);
+_SL(_str_297, "closure lifetime used after dispose", 35);
+_SL(_str_298, "closure lifetime used from a different thread", 45);
+_SL(_str_299, "closure lifetime frames can not be nested", 41);
+_SL(_str_300, "closure lifetime frame while suspended", 38);
+_SL(_str_301, "another closure lifetime is already active on this thread", 57);
+_SL(_str_302, "invalid closure lifetime frame token", 36);
+_SL(_str_303, "closure lifetime reclaim while a frame is active", 48);
+_SL(_str_304, "closure lifetime dispose while a frame is active", 48);
+_SL(_str_305, "closure lifetime dispose while suspended", 40);
+_SL(_str_306, "Overflow Error", 14);
+_SL(_str_307, "Divide by Zero Error", 20);
+_SL(_str_308, "000300006f0300008304000087040000880400008904000091050000bd050000bf050000bf050000c1050000c2050000c4050000c5050000c7050000c7050000100600001a0600004b0600005f0600007006000070060000d6060000dc060000df060000e4060000e7060000e8060000ea060000ed0600001107000011070000300700004a070000a6070000b0070000eb070000f3070000fd070000fd07000016080000190800001b080000230800002508000027080000290800002d080000590800005b080000d3080000e1080000e3080000020900003a0900003a0900003c0900003c09000041090000480900004d0900004d0900005109000057090000"
 "62090000630900008109000081090000bc090000bc090000be090000be090000c1090000c4090000cd090000cd090000d7090000d7090000e2090000e3090000fe090000fe090000010a0000020a00003c0a00003c0a0000410a0000420a0000470a0000480a00004b0a00004d0a0000510a0000510a0000700a0000710a0000750a0000750a0000810a0000820a0000bc0a0000bc0a0000c10a0000c50a0000c70a0000c80a0000cd0a0000cd0a0000e20a0000e30a0000fa0a0000ff0a0000010b0000010b00003c0b00003c0b00003e0b00003e0b00003f0b00003f0b0000410b0000440b00004d0b00004d0b0000550b0000560b0000570b0000570b0000"
 "620b0000630b0000820b0000820b0000be0b0000be0b0000c00b0000c00b0000cd0b0000cd0b0000d70b0000d70b0000000c0000000c0000040c0000040c00003e0c0000400c0000460c0000480c00004a0c00004d0c0000550c0000560c0000620c0000630c0000810c0000810c0000bc0c0000bc0c0000bf0c0000bf0c0000c20c0000c20c0000c60c0000c60c0000cc0c0000cd0c0000d50c0000d60c0000e20c0000e30c0000000d0000010d00003b0d00003c0d00003e0d00003e0d0000410d0000440d00004d0d00004d0d0000570d0000570d0000620d0000630d0000810d0000810d0000ca0d0000ca0d0000cf0d0000cf0d0000d20d0000d40d0000"
 "d60d0000d60d0000df0d0000df0d0000310e0000310e0000340e00003a0e0000470e00004e0e0000b10e0000b10e0000b40e0000bc0e0000c80e0000cd0e0000180f0000190f0000350f0000350f0000370f0000370f0000390f0000390f0000710f00007e0f0000800f0000840f0000860f0000870f00008d0f0000970f0000990f0000bc0f0000c60f0000c60f00002d100000301000003210000037100000391000003a1000003d1000003e10000058100000591000005e100000601000007110000074100000821000008210000085100000861000008d1000008d1000009d1000009d1000005d1300005f13000012170000141700003217000034170000"
@@ -3740,7 +5674,7 @@ _SL(_str_298, "000300006f0300008304000087040000880400008904000091050000bd050000b
 "ad160100ad160100b0160100b5160100b7160100b71601001d1701001f1701002217010025170100271701002b1701002f18010037180100391801003a18010030190100301901003b1901003c1901003e1901003e1901004319010043190100d4190100d7190100da190100db190100e0190100e0190100011a01000a1a0100331a0100381a01003b1a01003e1a0100471a0100471a0100511a0100561a0100591a01005b1a01008a1a0100961a0100981a0100991a0100301c0100361c0100381c01003d1c01003f1c01003f1c0100921c0100a71c0100aa1c0100b01c0100b21c0100b31c0100b51c0100b61c0100311d0100361d01003a1d01003a1d0100"
 "3c1d01003d1d01003f1d0100451d0100471d0100471d0100901d0100911d0100951d0100951d0100971d0100971d0100f31e0100f41e0100f06a0100f46a0100306b0100366b01004f6f01004f6f01008f6f0100926f0100e46f0100e46f01009dbc01009ebc010065d1010065d1010067d1010069d101006ed1010072d101007bd1010082d1010085d101008bd10100aad10100add1010042d2010044d2010000da010036da01003bda01006cda010075da010075da010084da010084da01009bda01009fda0100a1da0100afda010000e0010006e0010008e0010018e001001be0010021e0010023e0010024e0010026e001002ae0010030e1010036e10100"
 "ece20100efe20100d0e80100d6e8010044e901004ae90100fbf30100fff3010020000e007f000e0000010e00ef010e00", 5728);
-_SL(_str_299, "a9000000a9000000ae000000ae0000003c2000003c2000004920000049200000222100002221000039210000392100009421000099210000a9210000aa2100001a2300001b23000028230000282300008823000088230000cf230000cf230000e9230000ec230000ed230000ee230000ef230000ef230000f0230000f0230000f1230000f2230000f3230000f3230000f8230000fa230000c2240000c2240000aa250000ab250000b6250000b6250000c0250000c0250000fb250000fe2500000026000001260000022600000326000004260000042600000526000005260000072600000d2600000e2600000e2600000f260000102600001126000011260000"
+_SL(_str_309, "a9000000a9000000ae000000ae0000003c2000003c2000004920000049200000222100002221000039210000392100009421000099210000a9210000aa2100001a2300001b23000028230000282300008823000088230000cf230000cf230000e9230000ec230000ed230000ee230000ef230000ef230000f0230000f0230000f1230000f2230000f3230000f3230000f8230000fa230000c2240000c2240000aa250000ab250000b6250000b6250000c0250000c0250000fb250000fe2500000026000001260000022600000326000004260000042600000526000005260000072600000d2600000e2600000e2600000f260000102600001126000011260000"
 "1226000012260000142600001526000016260000172600001826000018260000192600001c2600001d2600001d2600001e2600001f2600002026000020260000212600002126000022260000232600002426000025260000262600002626000027260000292600002a2600002a2600002b2600002d2600002e2600002e2600002f2600002f260000302600003726000038260000392600003a2600003a2600003b2600003f26000040260000402600004126000041260000422600004226000043260000472600004826000053260000542600005e2600005f2600005f2600006026000060260000612600006226000063260000632600006426000064260000"
 "652600006626000067260000672600006826000068260000692600007a2600007b2600007b2600007c2600007d2600007e2600007e2600007f2600007f2600008026000085260000902600009126000092260000922600009326000093260000942600009426000095260000952600009626000097260000982600009826000099260000992600009a2600009a2600009b2600009c2600009d2600009f260000a0260000a1260000a2260000a6260000a7260000a7260000a8260000a9260000aa260000ab260000ac260000af260000b0260000b1260000b2260000bc260000bd260000be260000bf260000c3260000c4260000c5260000c6260000c7260000"
 "c8260000c8260000c9260000cd260000ce260000ce260000cf260000cf260000d0260000d0260000d1260000d1260000d2260000d2260000d3260000d3260000d4260000d4260000d5260000e8260000e9260000e9260000ea260000ea260000eb260000ef260000f0260000f1260000f2260000f3260000f4260000f4260000f5260000f5260000f6260000f6260000f7260000f9260000fa260000fa260000fb260000fc260000fd260000fd260000fe26000001270000022700000227000003270000042700000527000005270000082700000c2700000d2700000d2700000e2700000e2700000f2700000f27000010270000112700001227000012270000"
@@ -3756,8 +5690,8 @@ _SL(_str_299, "a9000000a9000000ae000000ae0000003c2000003c20000049200000492000002
 "fbf60100fcf60100fdf60100fff6010074f701007ff70100d5f70100dff70100e0f70100ebf70100ecf70100fff701000cf801000ff8010048f801004ff801005af801005ff8010088f801008ff80100aef80100fff801000cf901000cf901000df901000ff9010010f9010018f9010019f901001ef901001ff901001ff9010020f9010027f9010028f901002ff9010030f9010030f9010031f9010032f9010033f901003af901003cf901003ef901003ff901003ff9010040f9010045f9010047f901004bf901004cf901004cf901004df901004ff9010050f901005ef901005ff901006bf901006cf9010070f9010071f9010071f9010072f9010072f90100"
 "73f9010076f9010077f9010078f9010079f9010079f901007af901007af901007bf901007bf901007cf901007ff9010080f9010084f9010085f9010091f9010092f9010097f9010098f90100a2f90100a3f90100a4f90100a5f90100aaf90100abf90100adf90100aef90100aff90100b0f90100b9f90100baf90100bff90100c0f90100c0f90100c1f90100c2f90100c3f90100caf90100cbf90100cbf90100ccf90100ccf90100cdf90100cff90100d0f90100e6f90100e7f90100fff9010000fa01006ffa010070fa010073fa010074fa010074fa010075fa010077fa010078fa01007afa01007bfa01007ffa010080fa010082fa010083fa010086fa0100"
 "87fa01008ffa010090fa010095fa010096fa0100a8fa0100a9fa0100affa0100b0fa0100b6fa0100b7fa0100bffa0100c0fa0100c2fa0100c3fa0100cffa0100d0fa0100d6fa0100d7fa0100fffa010000fc0100fdff0100", 7856);
-_SL(_str_300, "interface method IError.msg not implemented", 43);
-_SL(_str_301, "interface method IError.code not implemented", 44);
+_SL(_str_310, "interface method IError.msg not implemented", 43);
+_SL(_str_311, "interface method IError.code not implemented", 44);
 #undef _SL
 #pragma pop_macro("_SL")
 
@@ -3765,15 +5699,15 @@ string IError__msg(IError* i) {
 	if (i->_typ == 1938660593) return Error__msg(*(Error*)i->_object);
 	if (i->_typ == 71273906) return MessageError__msg(*(MessageError*)i->_object);
 	if (i->_typ == 2065246729) return Error__msg(((None__*)i->_object)->Error);
-	v_panic(_str_300);
+	v_panic(_str_310);
 	return (string){0};
 }
-i32 IError__code(IError* i) {
+i64 IError__code(IError* i) {
 	if (i->_typ == 1938660593) return Error__code(*(Error*)i->_object);
 	if (i->_typ == 71273906) return MessageError__code(*(MessageError*)i->_object);
 	if (i->_typ == 2065246729) return Error__code(((None__*)i->_object)->Error);
-	v_panic(_str_301);
-	return (i32){0};
+	v_panic(_str_311);
+	return (i64){0};
 }
 
 #define bits__de_bruijn32 (((u32)(0x077CB531)))
@@ -3797,7 +5731,7 @@ const u8 bits__ntz_8_tab[256] = {((u8)(0x08)), 0x00, 0x01, 0x00, 0x02, 0x00, 0x0
 const u8 bits__pop_8_tab[256] = {((u8)(0x00)), 0x01, 0x01, 0x02, 0x01, 0x02, 0x02, 0x03, 0x01, 0x02, 0x02, 0x03, 0x02, 0x03, 0x03, 0x04, 0x01, 0x02, 0x02, 0x03, 0x02, 0x03, 0x03, 0x04, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x01, 0x02, 0x02, 0x03, 0x02, 0x03, 0x03, 0x04, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x01, 0x02, 0x02, 0x03, 0x02, 0x03, 0x03, 0x04, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x04, 0x05, 0x05, 0x06, 0x05, 0x06, 0x06, 0x07, 0x01, 0x02, 0x02, 0x03, 0x02, 0x03, 0x03, 0x04, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x04, 0x05, 0x05, 0x06, 0x05, 0x06, 0x06, 0x07, 0x02, 0x03, 0x03, 0x04, 0x03, 0x04, 0x04, 0x05, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x04, 0x05, 0x05, 0x06, 0x05, 0x06, 0x06, 0x07, 0x03, 0x04, 0x04, 0x05, 0x04, 0x05, 0x05, 0x06, 0x04, 0x05, 0x05, 0x06, 0x05, 0x06, 0x06, 0x07, 0x04, 0x05, 0x05, 0x06, 0x05, 0x06, 0x06, 0x07, 0x05, 0x06, 0x06, 0x07, 0x06, 0x07, 0x07, 0x08};
 const u8 bits__rev_8_tab[256] = {((u8)(0x00)), 0x80, 0x40, 0xc0, 0x20, 0xa0, 0x60, 0xe0, 0x10, 0x90, 0x50, 0xd0, 0x30, 0xb0, 0x70, 0xf0, 0x08, 0x88, 0x48, 0xc8, 0x28, 0xa8, 0x68, 0xe8, 0x18, 0x98, 0x58, 0xd8, 0x38, 0xb8, 0x78, 0xf8, 0x04, 0x84, 0x44, 0xc4, 0x24, 0xa4, 0x64, 0xe4, 0x14, 0x94, 0x54, 0xd4, 0x34, 0xb4, 0x74, 0xf4, 0x0c, 0x8c, 0x4c, 0xcc, 0x2c, 0xac, 0x6c, 0xec, 0x1c, 0x9c, 0x5c, 0xdc, 0x3c, 0xbc, 0x7c, 0xfc, 0x02, 0x82, 0x42, 0xc2, 0x22, 0xa2, 0x62, 0xe2, 0x12, 0x92, 0x52, 0xd2, 0x32, 0xb2, 0x72, 0xf2, 0x0a, 0x8a, 0x4a, 0xca, 0x2a, 0xaa, 0x6a, 0xea, 0x1a, 0x9a, 0x5a, 0xda, 0x3a, 0xba, 0x7a, 0xfa, 0x06, 0x86, 0x46, 0xc6, 0x26, 0xa6, 0x66, 0xe6, 0x16, 0x96, 0x56, 0xd6, 0x36, 0xb6, 0x76, 0xf6, 0x0e, 0x8e, 0x4e, 0xce, 0x2e, 0xae, 0x6e, 0xee, 0x1e, 0x9e, 0x5e, 0xde, 0x3e, 0xbe, 0x7e, 0xfe, 0x01, 0x81, 0x41, 0xc1, 0x21, 0xa1, 0x61, 0xe1, 0x11, 0x91, 0x51, 0xd1, 0x31, 0xb1, 0x71, 0xf1, 0x09, 0x89, 0x49, 0xc9, 0x29, 0xa9, 0x69, 0xe9, 0x19, 0x99, 0x59, 0xd9, 0x39, 0xb9, 0x79, 0xf9, 0x05, 0x85, 0x45, 0xc5, 0x25, 0xa5, 0x65, 0xe5, 0x15, 0x95, 0x55, 0xd5, 0x35, 0xb5, 0x75, 0xf5, 0x0d, 0x8d, 0x4d, 0xcd, 0x2d, 0xad, 0x6d, 0xed, 0x1d, 0x9d, 0x5d, 0xdd, 0x3d, 0xbd, 0x7d, 0xfd, 0x03, 0x83, 0x43, 0xc3, 0x23, 0xa3, 0x63, 0xe3, 0x13, 0x93, 0x53, 0xd3, 0x33, 0xb3, 0x73, 0xf3, 0x0b, 0x8b, 0x4b, 0xcb, 0x2b, 0xab, 0x6b, 0xeb, 0x1b, 0x9b, 0x5b, 0xdb, 0x3b, 0xbb, 0x7b, 0xfb, 0x07, 0x87, 0x47, 0xc7, 0x27, 0xa7, 0x67, 0xe7, 0x17, 0x97, 0x57, 0xd7, 0x37, 0xb7, 0x77, 0xf7, 0x0f, 0x8f, 0x4f, 0xcf, 0x2f, 0xaf, 0x6f, 0xef, 0x1f, 0x9f, 0x5f, 0xdf, 0x3f, 0xbf, 0x7f, 0xff};
 const u8 bits__len_8_tab[256] = {((u8)(0x00)), 0x01, 0x02, 0x02, 0x03, 0x03, 0x03, 0x03, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x07, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08};
-#define strconv__int_size ((((i32)(sizeof(i32)))) * (8))
+#define strconv__int_size ((((i64)(sizeof(i64)))) * (8))
 #define strconv__i64_min_int32 ((((i64)(-(2147483647)))) - (1))
 #define strconv__i64_max_int32 ((((i64)(2147483646))) + (1))
 const u64 strconv__ten_pow_table_64[20] = {((u64)(1)), ((u64)(10)), ((u64)(100)), ((u64)(1000)), ((u64)(10000)), ((u64)(100000)), ((u64)(1000000)), ((u64)(10000000)), ((u64)(100000000)), ((u64)(1000000000)), ((u64)(10000000000)), ((u64)(100000000000)), ((u64)(1000000000000)), ((u64)(10000000000000)), ((u64)(100000000000000)), ((u64)(1000000000000000)), ((u64)(10000000000000000)), ((u64)(100000000000000000)), ((u64)(1000000000000000000)), ((u64)(10000000000000000000ULL))};
@@ -3899,8 +5833,8 @@ string builtin__digit_pairs = (string){(u8*)"00102030405060708090011121314151617
 #define builtin__max_i32 (((i32)(2147483647)))
 #define builtin__min_i64 (((i64)(((i64)(-9223372036854775807LL)) - (1))))
 #define builtin__max_i64 (((i64)(9223372036854775807)))
-#define builtin__min_int (((i32)(((i32)(-2147483648LL)))))
-#define builtin__max_int (((i32)(((i32)(2147483647)))))
+#define builtin__min_int (((i64)(((i64)(((i64)(-9223372036854775807LL)) - (1))))))
+#define builtin__max_int (((i64)(((i64)(9223372036854775807)))))
 static const u8 builtin__min_u8 = ((u8)(0));
 static const u8 builtin__max_u8 = ((u8)(255));
 #define builtin__min_u16 (((u16)(0)))
@@ -3946,32 +5880,36 @@ string builtin__si_g64_code = (string){(u8*)"0xfe0f", 6, 1};
 #define builtin__prealloc_block_pool_max_block (((i64)(((i64)(16)) * (1024))) * (1024))
 #define builtin__cp_acp (0)
 #define builtin__cp_utf8 (65001)
-#define closure__assumed_page_size (((i32)(0x4000)))
-#define closure__ppc64_architecture (((i32)(11)))
-const u8 closure__closure_thunk[36] = {((u8)(0x7c)), 0x08, 0x02, 0xa6, 0x48, 0x00, 0x00, 0x05, 0x7d, 0x88, 0x02, 0xa6, 0x39, 0x8c, 0xbf, 0xf8, 0xc9, 0xcc, 0x00, 0x00, 0x81, 0x8c, 0x00, 0x04, 0x7c, 0x08, 0x03, 0xa6, 0x7d, 0x89, 0x03, 0xa6, 0x4e, 0x80, 0x04, 0x20};
-const u8 closure__closure_get_data_bytes[20] = {((u8)(0x94)), 0x21, 0xff, 0xf0, 0xd9, 0xc1, 0x00, 0x08, 0x80, 0x61, 0x00, 0x08, 0x38, 0x21, 0x00, 0x10, 0x4e, 0x80, 0x00, 0x20};
+#define closure__assumed_page_size (((i64)(0x4000)))
+#define closure__ppc64_architecture (((i64)(11)))
+const u8 closure__closure_thunk[15] = {((u8)(0xF3)), 0x44, 0x0F, 0x7E, 0x3D, 0xF7, 0xBF, 0xFF, 0xFF, 0xFF, 0x25, 0xF9, 0xBF, 0xFF, 0xFF};
+const u8 closure__closure_get_data_bytes[6] = {((u8)(0x66)), 0x4C, 0x0F, 0x7E, 0xF8, 0xC3};
 u32 closure__closure_size_1;
-i32 closure__closure_size;
+i64 closure__closure_size;
 
 void _vinit() {
+	gc_runtime_init();
+#if (defined(_VGCBOEHM) || defined(CUSTOM_DEFINE_gcboehm)) && defined(GC_THREADS)
+	GC_allow_register_threads();
+#endif
 	builtin__none__ = (IError){._typ = 2065246729, ._object = (None__*)memdup(&(None__){E_STRUCT}, sizeof(None__)), ._object_is_boxed = true};
-	memmove(g_autostr_type_stack, (i32[64]){0}, sizeof(g_autostr_type_stack));
+	memmove(g_autostr_type_stack, (i64[64]){0}, sizeof(g_autostr_type_stack));
 	g_autostr_addr_state = (AutostrAddrStackState){0};
 	as_cast_type_indexes = array_new(sizeof(VCastTypeIndexName), 0, 0);
 	map_empty_data = (VMapData){.metas = NULL, .key_values = (DenseArray){.all_deleted = NULL, .keys = NULL, .values = NULL}};
 	g_panic_state = (PanicState){.top = NULL, .records = NULL};
 	builtin_init();
-	closure__closure_size_1 = ((2 * (u32)(sizeof(void*))) > (u32)(36) ? 2 * (u32)(sizeof(void*)) : ((u32)(36) + (u32)(sizeof(void*))) - 1);
-	closure__closure_size = (i32)(closure__closure_size_1 & ~((u32)(sizeof(void*)) - 1));
+	closure__closure_size_1 = ((2 * (u32)(sizeof(void*))) > (u32)(15) ? 2 * (u32)(sizeof(void*)) : ((u32)(15) + (u32)(sizeof(void*))) - 1);
+	closure__closure_size = (i64)(closure__closure_size_1 & ~((u32)(sizeof(void*)) - 1));
 }
 
 string Array_string__join(Array a, string sep) {
 	if (a.len == 0) {
 		return _str_28;
 	}
-	i32 len = 0;
+	i64 len = 0;
 	{
-		i32 __for_idx_0 = 0;
+		i64 __for_idx_0 = 0;
 		for (; __for_idx_0 < a.len; __for_idx_0++) {
 			string val = *(string*)(array_get(a, __for_idx_0));
 			len += val.len + sep.len;
@@ -3979,9 +5917,9 @@ string Array_string__join(Array a, string sep) {
 	}
 	len -= sep.len;
 	string res = (string){.str = malloc_string_buffer(len + 1), .len = len};
-	i32 idx = 0;
+	i64 idx = 0;
 	{
-		i32 i = 0;
+		i64 i = 0;
 		for (; i < a.len; i++) {
 			string val = *(string*)(array_get(a, i));
 			{
@@ -4002,7 +5940,7 @@ string Array_string__join(Array a, string sep) {
 	return res;
 }
 
-i32 Error__code(Error err) {
+i64 Error__code(Error err) {
 	return 0;
 }
 
@@ -4012,21 +5950,21 @@ string Error__msg(Error err) {
 
 string IError__str(IError err) {
 	if (err._typ == 2065246729) {
-		return _str_36;
+		return _str_45;
 	}
 	{
 		if ((err._typ == 0) || (err._typ == 2065246729)) {
-			return _str_37;
+			return _str_46;
 		}
 	}
-	i32 c = IError__code(&(err));
+	i64 c = IError__code(&(err));
 	if (c > 0) {
-		return ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = IError__msg(&(err)); __v3_internal_symbol_join_0[1] = _str_38; u8 __v3_internal_symbol_join_0_number_2[66]; __v3_internal_symbol_join_0[2] = v3_i64_buf((i64)(c), 10, __v3_internal_symbol_join_0_number_2); string_plus_many(3, __v3_internal_symbol_join_0); });
+		return ({ string __v3_internal_symbol_join_0[3]; __v3_internal_symbol_join_0[0] = IError__msg(&(err)); __v3_internal_symbol_join_0[1] = _str_47; u8 __v3_internal_symbol_join_0_number_2[66]; __v3_internal_symbol_join_0[2] = v3_i64_buf((i64)(c), 10, __v3_internal_symbol_join_0_number_2); string_plus_many(3, __v3_internal_symbol_join_0); });
 	}
 	return IError__msg(&(err));
 }
 
-i32 MessageError__code(MessageError err) {
+i64 MessageError__code(MessageError err) {
 	return err.code;
 }
 
@@ -4034,9 +5972,9 @@ string MessageError__msg(MessageError err) {
 	return err.msg;
 }
 
-void* __as_cast(void* obj, i32 obj_type, i32 expected_type, string obj_name, string expected_name) {
+void* __as_cast(void* obj, i64 obj_type, i64 expected_type, string obj_name, string expected_name) {
 	if (obj_type != expected_type) {
-		v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_33; __v3_internal_symbol_join_0[1] = obj_name; __v3_internal_symbol_join_0[2] = _str_34; __v3_internal_symbol_join_0[3] = expected_name; __v3_internal_symbol_join_0[4] = _str_35; string_plus_many(5, __v3_internal_symbol_join_0); }));
+		v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_42; __v3_internal_symbol_join_0[1] = obj_name; __v3_internal_symbol_join_0[2] = _str_43; __v3_internal_symbol_join_0[3] = expected_name; __v3_internal_symbol_join_0[4] = _str_44; string_plus_many(5, __v3_internal_symbol_join_0); }));
 	}
 	return obj;
 }
@@ -4048,10 +5986,10 @@ inline u64 __at_least_one(u64 how_many) {
 	return how_many;
 }
 
-array __new_array(i32 mylen, i32 cap, i32 elm_size) {
+array __new_array(i64 mylen, i64 cap, i64 elm_size) {
 	panic_on_negative_len(mylen);
 	panic_on_negative_cap(cap);
-	i32 cap_ = (i32)((cap < mylen ? mylen : cap));
+	i64 cap_ = (i64)((cap < mylen ? mylen : cap));
 	u64 total_size = (u64)(cap_) * (u64)(elm_size);
 	void* data = NULL;
 	if ((cap_ > 0) && (mylen == 0)) {
@@ -4063,15 +6001,15 @@ array __new_array(i32 mylen, i32 cap, i32 elm_size) {
 	return arr;
 }
 
-array __new_array_aligned(i32 mylen, i32 capacity, i32 element_size, size_t alignment) {
+array __new_array_aligned(i64 mylen, i64 capacity, i64 element_size, size_t alignment) {
 	if (alignment <= 16) {
 		return __new_array(mylen, capacity, element_size);
 	}
 	panic_on_negative_len(mylen);
 	panic_on_negative_cap(capacity);
-	i32 __struct_field_0 = element_size;
-	i32 __struct_field_1 = mylen;
-	array result = (array){.element_size = __struct_field_0, .len = __struct_field_1, .cap = (i32)((capacity < mylen ? mylen : capacity)), .flags = 16};
+	i64 __struct_field_0 = element_size;
+	i64 __struct_field_1 = mylen;
+	array result = (array){.element_size = __struct_field_0, .len = __struct_field_1, .cap = (i64)((capacity < mylen ? mylen : capacity)), .flags = 16};
 	array__set_data_alignment(&result, alignment);
 	if (result.cap > 0) {
 		u64 size = (u64)(result.cap) * (u64)(element_size);
@@ -4080,38 +6018,46 @@ array __new_array_aligned(i32 mylen, i32 capacity, i32 element_size, size_t alig
 	return result;
 }
 
-array __new_array_noscan(i32 mylen, i32 cap, i32 elm_size) {
-	return __new_array(mylen, cap, elm_size);
+array __new_array_noscan(i64 mylen, i64 cap, i64 elm_size) {
+	panic_on_negative_len(mylen);
+	panic_on_negative_cap(cap);
+	i64 cap_ = (i64)((cap < mylen ? mylen : cap));
+	u64 total_size = (u64)(cap_) * (u64)(elm_size);
+	void* data = NULL;
+	if ((cap_ > 0) && (mylen == 0)) {
+		data = alloc_array_data_noscan_uninit(total_size);
+	} else if (cap_ > 0) {
+		data = alloc_array_data_noscan(total_size);
+	}
+	array arr = (array){.element_size = elm_size, .data = data, .len = mylen, .cap = cap_, .flags = 16 | 32};
+	return arr;
 }
 
-void _ht_alloc(u8* p, i32 n) {
+void _ht_alloc(u8* p, i64 n) {
 }
 
-void _ht_free(void* p) {
-}
-
-VNORETURN void _memory_panic(string fname, i32 size) {
+VNORETURN void _memory_panic(string fname, i64 size) {
 	v_memory_panic = true;
 	eprint(fname);
-	eprint(_str_156);
+	eprint(_str_164);
 	{
 		fprintf(stderr, "%p", (void*)(size));
 	}
 	if (size < 0) {
-		eprint(_str_157);
+		eprint(_str_165);
 	}
 	eprintln(_str_22);
-	v_panic(_str_158);
+	v_panic(_str_166);
 }
 
-void _write_buf_to_fd(i32 fd, u8* buf, i32 buf_len) {
+void _write_buf_to_fd(i64 fd, u8* buf, i64 buf_len) {
 	if (buf_len <= 0) {
 		return;
 	}
 	{
 		u8* ptr = buf;
-		i32 remaining_bytes = (i32)(buf_len);
-		i32 x = (i32)(0);
+		i64 remaining_bytes = (i64)(buf_len);
+		i64 x = (i64)(0);
 		{
 			void* stream = (void*)(stdout);
 			if (fd == 2) {
@@ -4119,7 +6065,7 @@ void _write_buf_to_fd(i32 fd, u8* buf, i32 buf_len) {
 			}
 			{
 				while (remaining_bytes > 0) {
-					x = (i32)(fwrite(ptr, 1, remaining_bytes, (FILE*)(stream)));
+					x = (i64)(fwrite(ptr, 1, remaining_bytes, (FILE*)(stream)));
 					if (x <= 0) {
 						break;
 					}
@@ -4131,7 +6077,7 @@ void _write_buf_to_fd(i32 fd, u8* buf, i32 buf_len) {
 	}
 }
 
-void _writeln_to_fd(i32 fd, string s) {
+void _writeln_to_fd(i64 fd, string s) {
 	{
 		u8 lf = (u8)('\n');
 		_write_buf_to_fd(fd, s.str, s.len);
@@ -4166,6 +6112,16 @@ void* alloc_array_data_aligned(u64 total_size, size_t alignment, bool zero) {
 	}
 }
 
+inline void* alloc_array_data_noscan(u64 total_size) {
+	u8* raw = vcalloc_noscan(array_data_allocation_size(total_size));
+	return init_array_data((void*)(raw));
+}
+
+inline void* alloc_array_data_noscan_uninit(u64 total_size) {
+	u8* raw = malloc_noscan_uninit(array_data_allocation_size(total_size));
+	return init_array_data((void*)(raw));
+}
+
 inline void* alloc_array_data_uninit(u64 total_size) {
 	u8* raw = malloc_uninit(array_data_allocation_size(total_size));
 	return init_array_data((void*)(raw));
@@ -4176,6 +6132,11 @@ inline void* array__alloc_array_data_like(array* a, u64 total_size) {
 	if (alignment > 16) {
 		return alloc_array_data_aligned(total_size, alignment, true);
 	}
+	{
+		if (array__uses_noscan_data(a)) {
+			return alloc_array_data_noscan(total_size);
+		}
+	}
 	return alloc_array_data(total_size);
 }
 
@@ -4183,6 +6144,11 @@ inline void* array__alloc_array_data_like_uninit(array* a, u64 total_size) {
 	size_t alignment = array__data_alignment(a);
 	if (alignment > 16) {
 		return alloc_array_data_aligned(total_size, alignment, false);
+	}
+	{
+		if (array__uses_noscan_data(a)) {
+			return alloc_array_data_noscan_uninit(total_size);
+		}
 	}
 	return alloc_array_data_uninit(total_size);
 }
@@ -4222,7 +6188,7 @@ array array__clone(array* a) {
 	return array__clone_to_depth(a, 0);
 }
 
-inline void array__clone_shallow_to_cap(array* a, i32 new_cap) {
+inline void array__clone_shallow_to_cap(array* a, i64 new_cap) {
 	if (new_cap <= 0) {
 		{
 			a->flags &= ~((16 | 32) | 64);
@@ -4254,10 +6220,10 @@ inline void array__clone_shallow_to_cap(array* a, i32 new_cap) {
 	array__set_managed_flags(a, false);
 }
 
-array array__clone_to_depth(array* a, i32 depth) {
+array array__clone_to_depth(array* a, i64 depth) {
 	u64 source_capacity_in_bytes = (u64)(a->cap) * (u64)(a->element_size);
 	bool use_noscan_data = (depth == 0) && array__uses_noscan_data(a);
-	bool clones_elements = (depth > 0) && (a->len >= 0) && (a->cap >= a->len) && ((({ i32 _t1 = (i32)(a->element_size); u32 _t2 = (u32)(sizeof(Array)); _t1 < 0 ? 0 : ((u64)(_t1) == (u64)(_t2)); })) || (({ i32 _t3 = (i32)(a->element_size); u32 _t4 = (u32)(sizeof(string)); _t3 < 0 ? 0 : ((u64)(_t3) == (u64)(_t4)); })));
+	bool clones_elements = (depth > 0) && (a->len >= 0) && (a->cap >= a->len) && ((({ i64 _t1 = (i64)(a->element_size); u32 _t2 = (u32)(sizeof(Array)); _t1 < 0 ? 0 : ((u64)(_t1) == (u64)(_t2)); })) || (({ i64 _t3 = (i64)(a->element_size); u32 _t4 = (u32)(sizeof(string)); _t3 < 0 ? 0 : ((u64)(_t3) == (u64)(_t4)); })));
 	bool copies_capacity = !clones_elements && (a->data != 0) && (source_capacity_in_bytes > 0);
 	void* data = NULL;
 	if (a->cap > 0) {
@@ -4274,11 +6240,11 @@ array array__clone_to_depth(array* a, i32 depth) {
 		}
 	}
 	array arr = (array){.element_size = a->element_size, .data = data, .len = a->len, .cap = a->cap, .flags = array__storage_flags(a, use_noscan_data)};
-	if ((depth > 0) && (({ i32 _t5 = (i32)(a->element_size); u32 _t6 = (u32)(sizeof(Array)); _t5 < 0 ? 0 : ((u64)(_t5) == (u64)(_t6)); })) && (a->len >= 0) && (a->cap >= a->len)) {
+	if ((depth > 0) && (({ i64 _t5 = (i64)(a->element_size); u32 _t6 = (u32)(sizeof(Array)); _t5 < 0 ? 0 : ((u64)(_t5) == (u64)(_t6)); })) && (a->len >= 0) && (a->cap >= a->len)) {
 		array ar = (array){.flags = 0};
-		i32 asize = (i32)(sizeof(Array));
+		i64 asize = (i64)(sizeof(Array));
 		{
-			i32 i = 0;
+			i64 i = 0;
 			for (; i < a->len; i++) {
 				{
 					vmemcpy((void*)(&ar), array__get_unsafe(*a, i), asize);
@@ -4290,9 +6256,9 @@ array array__clone_to_depth(array* a, i32 depth) {
 			}
 		}
 		return arr;
-	} else if ((depth > 0) && (({ i32 _t7 = (i32)(a->element_size); u32 _t8 = (u32)(sizeof(string)); _t7 < 0 ? 0 : ((u64)(_t7) == (u64)(_t8)); })) && (a->len >= 0) && (a->cap >= a->len)) {
+	} else if ((depth > 0) && (({ i64 _t7 = (i64)(a->element_size); u32 _t8 = (u32)(sizeof(string)); _t7 < 0 ? 0 : ((u64)(_t7) == (u64)(_t8)); })) && (a->len >= 0) && (a->cap >= a->len)) {
 		{
-			i32 i = 0;
+			i64 i = 0;
 			for (; i < a->len; i++) {
 				string* str_ptr = (string*)(array__get_unsafe(*a, i));
 				string str_clone = string__clone((*str_ptr));
@@ -4328,7 +6294,7 @@ inline ArrayDataHeader* array__data_header(array* a) {
 	return (ArrayDataHeader*)(base_data - array_data_header_size());
 }
 
-void array__ensure_cap(array* a, i32 required) {
+void array__ensure_cap(array* a, i64 required) {
 	if (required <= a->cap) {
 		return;
 	}
@@ -4365,7 +6331,7 @@ void array__ensure_cap(array* a, i32 required) {
 	}
 	a->data = new_data;
 	a->offset = 0;
-	a->cap = (i32)(cap);
+	a->cap = (i64)(cap);
 	{
 		if (use_noscan_data) {
 			a->flags |= 32;
@@ -4408,7 +6374,7 @@ void array__free(array* a) {
 	}
 }
 
-void* array__get(array a, i32 i) {
+void* array__get(array a, i64 i) {
 	{
 		if ((i < 0) || (i >= a.len)) {
 			panic_n2(_str_12, i, a.len);
@@ -4419,13 +6385,13 @@ void* array__get(array a, i32 i) {
 	}
 }
 
-inline void* array__get_unsafe(array a, i32 i) {
+inline void* array__get_unsafe(array a, i64 i) {
 	{
 		return (void*)((u8*)(a.data) + ((u64)(i) * (u64)(a.element_size)));
 	}
 }
 
-__attribute__((noinline)) array array__grown(array a, i32 required) {
+__attribute__((noinline)) array array__grown(array a, i64 required) {
 	array __assoc_0 = a;
 	array res = __assoc_0;
 	array__ensure_cap(&res, required);
@@ -4445,7 +6411,7 @@ inline void array__mark_buffer_has_slices(array* a) {
 	}
 }
 
-inline bool array__needs_unique_append(array* a, i32 required) {
+inline bool array__needs_unique_append(array* a, i64 required) {
 	return (required <= a->cap) && ((a->flags & 64) != 0);
 }
 
@@ -4462,7 +6428,7 @@ inline void array__push(array* a, void* val) {
 	if (a->len >= builtin__max_int) {
 		v_panic(_str_26);
 	}
-	i32 required = a->len + 1;
+	i64 required = a->len + 1;
 	if (required > a->cap) {
 		array__take_buffer(a, array__grown(*a, required));
 	} else if ((a->flags & 64) != 0) {
@@ -4474,7 +6440,7 @@ inline void array__push(array* a, void* val) {
 	a->len++;
 }
 
-void array__push_many(array* a, void* val, i32 size) {
+void array__push_many(array* a, void* val, i64 size) {
 	if ((size <= 0) || (val == NULL)) {
 		return;
 	}
@@ -4482,12 +6448,12 @@ void array__push_many(array* a, void* val, i32 size) {
 	if (new_len > builtin__max_int) {
 		v_panic(_str_27);
 	}
-	if (array__needs_unique_append(a, (i32)(new_len))) {
+	if (array__needs_unique_append(a, (i64)(new_len))) {
 		array__clone_shallow_to_cap(a, a->cap);
 	}
 	bool is_self_append = (a->data == val) && (a->data != 0);
-	if ((i32)(new_len) > a->cap) {
-		array__ensure_cap(a, (i32)(new_len));
+	if ((i64)(new_len) > a->cap) {
+		array__ensure_cap(a, (i64)(new_len));
 	}
 	if (is_self_append) {
 		array cloned = array__clone(a);
@@ -4501,10 +6467,10 @@ void array__push_many(array* a, void* val, i32 size) {
 			}
 		}
 	}
-	a->len = (i32)(new_len);
+	a->len = (i64)(new_len);
 }
 
-void array__set(array* a, i32 i, void* val) {
+void array__set(array* a, i64 i, void* val) {
 	{
 		if ((i < 0) || (i >= a->len)) {
 			panic_n2(_str_24, i, a->len);
@@ -4535,14 +6501,14 @@ inline void array__set_managed_flags(array* a, bool is_slice) {
 	}
 }
 
-inline void array__set_unsafe(array* a, i32 i, void* val) {
+inline void array__set_unsafe(array* a, i64 i, void* val) {
 	{
 		vmemcpy((void*)((u8*)(a->data) + ((u64)(a->element_size) * (u64)(i))), val, a->element_size);
 	}
 }
 
-array array__slice(array a, i32 start, i32 _end) {
-	i32 end = (i32)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? a.len : _end));
+array array__slice(array a, i64 start, i64 _end) {
+	i64 end = (i64)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? a.len : _end));
 	{
 		if (start > end) {
 			v_panic(({ string __v3_internal_symbol_join_0[4]; __v3_internal_symbol_join_0[0] = _str_18; __v3_internal_symbol_join_0[1] = impl_i64_to_string((i64)(start)); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(end); string_plus_many(4, __v3_internal_symbol_join_0); }));
@@ -4559,7 +6525,7 @@ array array__slice(array a, i32 start, i32 _end) {
 	}
 	u64 offset = (u64)(start) * (u64)(a.element_size);
 	u8* data = ((u8*)(a.data) + offset);
-	i32 l = end - start;
+	i64 l = end - start;
 	int flags = (int)((u32)(a.flags) & (builtin__array_alignment_mask | (u32)(16)));
 	{
 		flags |= 64;
@@ -4569,11 +6535,11 @@ array array__slice(array a, i32 start, i32 _end) {
 			flags |= 32;
 		}
 	}
-	array res = (array){.element_size = a.element_size, .data = (void*)(data), .offset = a.offset + (i32)(offset), .len = l, .cap = l, .flags = flags};
+	array res = (array){.element_size = a.element_size, .data = (void*)(data), .offset = a.offset + (i64)(offset), .len = l, .cap = l, .flags = flags};
 	return res;
 }
 
-array array__slice_ni(array a, i32 _start, i32 _end) {
+array array__slice_ni(array a, i64 _start, i64 _end) {
 	{
 		array__mark_buffer_has_slices(&a);
 	}
@@ -4586,8 +6552,8 @@ array array__slice_ni(array a, i32 _start, i32 _end) {
 			flags |= 32;
 		}
 	}
-	i32 end = (i32)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? a.len : _end));
-	i32 start = _start;
+	i64 end = (i64)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? a.len : _end));
+	i64 start = _start;
 	if (start < 0) {
 		start = a.len + start;
 		if (start < 0) {
@@ -4609,8 +6575,8 @@ array array__slice_ni(array a, i32 _start, i32 _end) {
 	}
 	u64 offset = (u64)(start) * (u64)(a.element_size);
 	u8* data = ((u8*)(a.data) + offset);
-	i32 l = end - start;
-	array res = (array){.element_size = a.element_size, .data = (void*)(data), .offset = a.offset + (i32)(offset), .len = l, .cap = l, .flags = flags};
+	i64 l = end - start;
+	array res = (array){.element_size = a.element_size, .data = (void*)(data), .offset = a.offset + (i64)(offset), .len = l, .cap = l, .flags = flags};
 	return res;
 }
 
@@ -4645,12 +6611,12 @@ inline u64 array_data_allocation_size(u64 total_size) {
 	return ((u64)(array_data_header_size()) + 15) + __at_least_one(total_size);
 }
 
-inline i32 array_data_header_size(void) {
+inline i64 array_data_header_size(void) {
 	return 16;
 }
 
-inline void array_sort_move(void* dst, i32 di, void* src, i32 si, i32 count, size_t element_size) {
-	vmemcpy((void*)((u8*)(dst) + ((size_t)(di) * element_size)), (void*)((u8*)(src) + ((size_t)(si) * element_size)), (i32)((size_t)(count) * element_size));
+inline void array_sort_move(void* dst, i64 di, void* src, i64 si, i64 count, size_t element_size) {
+	vmemcpy((void*)((u8*)(dst) + ((size_t)(di) * element_size)), (void*)((u8*)(src) + ((size_t)(si) * element_size)), (i64)((size_t)(count) * element_size));
 }
 
 void autostr_addr_pop(void) {
@@ -4661,12 +6627,12 @@ void autostr_addr_pop(void) {
 	}
 }
 
-bool autostr_addr_type_in_stack(void* addr, i32 typ) {
+bool autostr_addr_type_in_stack(void* addr, i64 typ) {
 	if (g_autostr_addr_state.len >= builtin__autostr_type_stack_max_depth) {
 		return true;
 	}
 	{
-		i32 i = 0;
+		i64 i = 0;
 		for (; i < g_autostr_addr_state.len; i++) {
 			if ((g_autostr_addr_state.addrs[v_fixed_index(i, 64)] == addr) && (g_autostr_addr_state.types[v_fixed_index(i, 64)] == typ)) {
 				return true;
@@ -4676,7 +6642,7 @@ bool autostr_addr_type_in_stack(void* addr, i32 typ) {
 	return false;
 }
 
-void autostr_addr_type_push(void* addr, i32 typ) {
+void autostr_addr_type_push(void* addr, i64 typ) {
 	if (g_autostr_addr_state.len >= builtin__autostr_type_stack_max_depth) {
 		g_autostr_addr_state.overflow_depth++;
 		return;
@@ -4688,19 +6654,24 @@ void autostr_addr_type_push(void* addr, i32 typ) {
 
 string bool__str(bool b) {
 	if (b) {
-		return _str_53;
+		return _str_61;
 	}
-	return _str_54;
+	return _str_62;
 }
 
 void builtin_init(void) {
+	{
+		{
+			gc_set_warn_proc(internal_gc_warn_proc_none);
+		}
+	}
 	{
 		unbuffer_stdout();
 	}
 	install_segfault_handler();
 }
 
-Array byteptr__vbytes(u8* data, i32 len) {
+Array byteptr__vbytes(u8* data, i64 len) {
 	return voidptr__vbytes((void*)(data), len);
 }
 
@@ -4708,23 +6679,23 @@ string byteptr__vstring(u8* bp) {
 	return (string){.str = bp, .len = vstrlen(bp)};
 }
 
-string byteptr__vstring_with_len(u8* bp, i32 len) {
+string byteptr__vstring_with_len(u8* bp, i64 len) {
 	return (string){.str = bp, .len = len, .is_lit = 0};
 }
 
 void change_color_by_id(string id, string color) {
-	println(_str_221);
+	println(_str_231);
 }
 
 string charptr__vstring(char* cp) {
 	return (string){.str = (u8*)((u8*)(cp)), .len = vstrlen_char(cp), .is_lit = 0};
 }
 
-string charptr__vstring_with_len(char* cp, i32 len) {
+string charptr__vstring_with_len(char* cp, i64 len) {
 	return (string){.str = (u8*)((u8*)(cp)), .len = len, .is_lit = 0};
 }
 
-inline void copy_element_to(void* dest, void* src, i32 element_size) {
+inline void copy_element_to(void* dest, void* src, i64 element_size) {
 	{
 		if (element_size == 1) {
 			vmemcpy_unchecked(dest, src, 1);
@@ -4777,7 +6748,7 @@ inline IError error(string message) {
 	return (IError){._typ = 71273906, ._object = 	(MessageError*)memdup(&(MessageError){.msg = message}, sizeof(MessageError)), ._object_is_boxed = true};
 }
 
-inline IError error_with_code(string message, i32 code) {
+inline IError error_with_code(string message, i64 code) {
 	return (IError){._typ = 71273906, ._object = 	(MessageError*)memdup(&(MessageError){.msg = message, .code = code}, sizeof(MessageError)), ._object_is_boxed = true};
 }
 
@@ -4795,19 +6766,46 @@ void flush_stdout(void) {
 
 void free_unaliased(void* ptr) {
 	{
-		v_free(ptr);
+		v_gc_free(ptr);
+	}
+}
+
+bool gc_prepare_for_debugger_init(void) {
+	{
+		if ((v__gc_debugger_present_linux() != 0) && (v__gc_can_register_main_data_roots_linux() != 0)) {
+			GC_set_no_dls(1);
+			return true;
+		}
+	}
+	return false;
+}
+
+void gc_restore_roots_after_debugger_init(bool use_manual_roots) {
+	if (!use_manual_roots) {
+		return;
+	}
+	{
+		v__gc_register_main_data_roots_linux();
+		GC_set_no_dls(0);
 	}
 }
 
 inline void gc_runtime_init(void) {
+	{
+		v3_gcboehm_runtime_init();
+	}
+}
+
+void gc_set_warn_proc(_fn_ptr_a73f2ae88698453e cb) {
+	v_gc_set_warn_proc((_fn_ptr_41a9deacd2faf091)(cb));
 }
 
 string i16__str(i16 n) {
-	return int__str_l((i32)(n), 6);
+	return int__str_l((i64)(n), 6);
 }
 
 string i32__str(i32 n) {
-	return int__str_l((i32)(n), 11);
+	return int__str_l((i64)(n), 11);
 }
 
 inline string i64__str(i64 nn) {
@@ -4815,7 +6813,7 @@ inline string i64__str(i64 nn) {
 }
 
 string i8__str(i8 n) {
-	return int__str_l((i32)(n), 4);
+	return int__str_l((i64)(n), 4);
 }
 
 string impl_i64_to_string(i64 nn) {
@@ -4823,28 +6821,28 @@ string impl_i64_to_string(i64 nn) {
 		i64 n = nn;
 		i64 d = (i64)(0);
 		if (n == 0) {
-			return _str_50;
+			return _str_59;
 		} else if (n == builtin__min_i64) {
-			return _str_52;
+			return _str_60;
 		}
-		i32 __v3_internal_symbol_macro_max = 20;
+		i64 __v3_internal_symbol_macro_max = 20;
 		u8* buf = malloc_noscan(__v3_internal_symbol_macro_max + 1);
 		bool is_neg = false;
 		if (n < 0) {
 			n = -n;
 			is_neg = true;
 		}
-		i32 v_index = __v3_internal_symbol_macro_max;
+		i64 v_index = __v3_internal_symbol_macro_max;
 		(buf)[v_index] = 0;
 		v_index--;
 		while (n > 0) {
 			i64 n1 = ({ i64 _t1 = (i64)(n); i64 _t2 = (i64)((i64)(100)); if (_t2 == 0) v_panic(_S("division by zero")); (i64)(_t1 / _t2); });
 			d = (({ u32 _t3 = (u32)(			(u32)(n - (n1 * (i64)(100)))); u64 _t4 = (u64)((i64)(1)); _t4 >= 32 ? (u32)0 : (u32)(_t3 << _t4); }));
 			n = n1;
-			(buf)[v_index] = (builtin__digit_pairs).str[(i32)(d)];
+			(buf)[v_index] = (builtin__digit_pairs).str[(i64)(d)];
 			v_index--;
 			d++;
-			(buf)[v_index] = (builtin__digit_pairs).str[(i32)(d)];
+			(buf)[v_index] = (builtin__digit_pairs).str[(i64)(d)];
 			v_index--;
 		}
 		v_index++;
@@ -4855,7 +6853,7 @@ string impl_i64_to_string(i64 nn) {
 			v_index--;
 			(buf)[v_index] = '-';
 		}
-		i32 diff = __v3_internal_symbol_macro_max - v_index;
+		i64 diff = __v3_internal_symbol_macro_max - v_index;
 		vmemmove((void*)(buf), (void*)(buf + v_index), diff + 1);
 		return tos(buf, diff);
 	}
@@ -4881,22 +6879,22 @@ void install_segfault_handler(void) {
 	}
 }
 
-string int__str(i32 n) {
+string int__str(i64 n) {
 	{
-		return int__str_l(n, 11);
+		return impl_i64_to_string(n);
 	}
 }
 
-inline string int__str_l(i32 nn, i32 __v3_internal_symbol_macro_max) {
+inline string int__str_l(i64 nn, i64 __v3_internal_symbol_macro_max) {
 	{
 		i64 n = (i64)(nn);
-		i32 d = 0;
+		i64 d = 0;
 		if (n == 0) {
-			return _str_50;
+			return _str_59;
 		}
 		{
-			if (n == builtin__min_i32) {
-				return _str_51;
+			if (n == builtin__min_i64) {
+				return _str_60;
 			}
 		}
 		bool is_neg = false;
@@ -4904,13 +6902,13 @@ inline string int__str_l(i32 nn, i32 __v3_internal_symbol_macro_max) {
 			n = -n;
 			is_neg = true;
 		}
-		i32 v_index = __v3_internal_symbol_macro_max;
+		i64 v_index = __v3_internal_symbol_macro_max;
 		u8* buf = malloc_noscan(__v3_internal_symbol_macro_max + 1);
 		(buf)[v_index] = 0;
 		v_index--;
 		while (n > 0) {
-			i32 n1 = (i32)(({ i64 _t1 = (i64)(n); i64 _t2 = (i64)(100); if (_t2 == 0) v_panic(_S("division by zero")); (i64)(_t1 / _t2); }));
-			d = (i32)((u32)(((u32)(			(u32)((i32)(n) - (n1 * 100)))) << (1)));
+			i64 n1 = (i64)(({ i64 _t1 = (i64)(n); i64 _t2 = (i64)(100); if (_t2 == 0) v_panic(_S("division by zero")); (i64)(_t1 / _t2); }));
+			d = (i64)((u32)(((u32)(			(u32)((i64)(n) - (n1 * 100)))) << (1)));
 			n = n1;
 			(buf)[v_index] = (builtin__digit_pairs.str)[d];
 			v_index--;
@@ -4926,17 +6924,20 @@ inline string int__str_l(i32 nn, i32 __v3_internal_symbol_macro_max) {
 			v_index--;
 			(buf)[v_index] = '-';
 		}
-		i32 diff = __v3_internal_symbol_macro_max - v_index;
+		i64 diff = __v3_internal_symbol_macro_max - v_index;
 		vmemmove((void*)(buf), (void*)(buf + v_index), diff + 1);
 		return tos(buf, diff);
 	}
+}
+
+void internal_gc_warn_proc_none(char* const_msg, size_t arg) {
 }
 
 int main(int argc, char** argv) {
 	g_main_argc = argc;
 	g_main_argv = argv;
 	if (getenv("VEXE") == NULL || getenv("VEXE")[0] == 0) {
-		const char* v3_vexe = "/home/jackokring/lizzard/vlang_arm64/v";
+		const char* v3_vexe = "/home/jacko/lizzard/vlang/v";
 		if (v3_vexe[0] != 0) {
 #ifdef _WIN32
 			_putenv_s("VEXE", v3_vexe);
@@ -4946,44 +6947,55 @@ int main(int argc, char** argv) {
 		}
 	}
 	_vinit();
-	println(_str_211);
-	change_color_by_id(_str_212, _str_213);
-	change_color_by_id(_str_214, _str_215);
-	change_color_by_id(_str_216, _str_217);
-	change_color_by_id(_str_218, _str_219);
+	println(_str_221);
+	change_color_by_id(_str_222, _str_223);
+	change_color_by_id(_str_224, _str_225);
+	change_color_by_id(_str_226, _str_227);
+	change_color_by_id(_str_228, _str_229);
 	return 0;
 }
 
-inline u8* malloc_noscan(i32 n) {
+inline u8* malloc_noscan(i64 n) {
 	if (n < 0) {
-		_memory_panic(_str_160, n);
+		_memory_panic(_str_168, n);
 	}
 	u8* res = (u8*)(NULL);
 	{
 		{
-			res = (u8*)(malloc(n));
+			{
+				res = (u8*)(v_gc_malloc_atomic(n));
+			}
 		}
 	}
 	if (res == 0) {
-		_memory_panic(_str_160, n);
+		_memory_panic(_str_168, n);
 	}
 	return res;
 }
 
-inline u8* malloc_string_buffer(i32 n) {
+inline u8* malloc_noscan_uninit(i64 n) {
+	if (n < 0) {
+		_memory_panic(_str_170, n);
+	} else if (n == 0) {
+		return (u8*)(NULL);
+	}
 	return malloc_noscan(n);
 }
 
-inline u8* malloc_uninit(i32 n) {
+inline u8* malloc_string_buffer(i64 n) {
+	return malloc_noscan(n);
+}
+
+inline u8* malloc_uninit(i64 n) {
 	if (n < 0) {
-		_memory_panic(_str_161, n);
+		_memory_panic(_str_169, n);
 	} else if (n == 0) {
 		return (u8*)(NULL);
 	}
 	return v_malloc(n);
 }
 
-inline void* memdup(void* src, i32 sz) {
+inline void* memdup(void* src, i64 sz) {
 	if (sz == 0) {
 		return (void*)(vcalloc(1));
 	}
@@ -4993,27 +7005,27 @@ inline void* memdup(void* src, i32 sz) {
 	}
 }
 
-void* memdup_align(void* src, i32 sz, i32 align) {
+void* memdup_align(void* src, i64 sz, i64 align) {
 	if (sz == 0) {
 		return (void*)(vcalloc(1));
 	}
-	i32 n = sz;
+	i64 n = sz;
 	if (n < 0) {
-		_memory_panic(_str_167, n);
+		_memory_panic(_str_176, n);
 	}
 	u8* res = (u8*)(NULL);
 	{
 		{
-			res = (u8*)(aligned_alloc(align, n));
+			res = (u8*)(GC_memalign(align, n));
 		}
 	}
 	if (res == 0) {
-		_memory_panic(_str_167, n);
+		_memory_panic(_str_176, n);
 	}
 	return memcpy(res, src, sz);
 }
 
-inline void* memdup_noscan(void* src, i32 sz) {
+inline void* memdup_noscan(void* src, i64 sz) {
 	if (sz == 0) {
 		return (void*)(vcalloc_noscan(1));
 	}
@@ -5023,10 +7035,10 @@ inline void* memdup_noscan(void* src, i32 sz) {
 	}
 }
 
-array new_array_from_c_array(i32 len, i32 cap, i32 elm_size, void* c_array) {
+array new_array_from_c_array(i64 len, i64 cap, i64 elm_size, void* c_array) {
 	panic_on_negative_len(len);
 	panic_on_negative_cap(cap);
-	i32 cap_ = cap;
+	i64 cap_ = cap;
 	if (cap < len) {
 		cap_ = len;
 	}
@@ -5037,10 +7049,10 @@ array new_array_from_c_array(i32 len, i32 cap, i32 elm_size, void* c_array) {
 	return arr;
 }
 
-array new_array_from_c_array_aligned(i32 length, i32 capacity, i32 element_size, void* source, size_t alignment) {
+array new_array_from_c_array_aligned(i64 length, i64 capacity, i64 element_size, void* source, size_t alignment) {
 	panic_on_negative_len(length);
 	panic_on_negative_cap(capacity);
-	i32 __scalar_select_0 = (i32)((capacity < length ? length : capacity));
+	i64 __scalar_select_0 = (i64)((capacity < length ? length : capacity));
 	array result = __new_array_aligned(0, __scalar_select_0, element_size, alignment);
 	result.len = length;
 	if (length > 0) {
@@ -5051,34 +7063,53 @@ array new_array_from_c_array_aligned(i32 length, i32 capacity, i32 element_size,
 	return result;
 }
 
-array new_array_from_c_array_noscan(i32 len, i32 cap, i32 elm_size, void* c_array) {
-	return new_array_from_c_array(len, cap, elm_size, c_array);
+array new_array_from_c_array_noscan(i64 len, i64 cap, i64 elm_size, void* c_array) {
+	panic_on_negative_len(len);
+	panic_on_negative_cap(cap);
+	i64 cap_ = (i64)((cap < len ? len : cap));
+	u64 total_size = (u64)(cap_) * (u64)(elm_size);
+	u64 copy_size = (u64)(len) * (u64)(elm_size);
+	i64 __struct_field_0 = elm_size;
+	void* __if_val_1 = {0};
+	if (total_size > 0) {
+		__if_val_1 = alloc_array_data_noscan_uninit(total_size);
+	} else {
+		__if_val_1 = alloc_array_data_noscan(total_size);
+	}
+	array arr = (array){.element_size = __struct_field_0, .data = __if_val_1, .len = len, .cap = cap_, .flags = 16 | 32};
+	{
+		vmemcpy(arr.data, c_array, copy_size);
+		if (total_size > copy_size) {
+			vmemset((void*)((u8*)(arr.data) + copy_size), 0, total_size - copy_size);
+		}
+	}
+	return arr;
 }
 
-VNORETURN void panic_debug(i32 line_no, string file, string mod, string fn_name, string s) {
+VNORETURN void panic_debug(i64 line_no, string file, string mod, string fn_name, string s) {
 	if ((g_panic_state.top != NULL) || (g_panic_state.len > 0)) {
 		panic_unwind(s, (PanicDebugInfo){.line_no = line_no, .file = file, .mod = mod, .fn_name = fn_name});
 	}
 	{
 		flush_stdout();
 		{
-			eprint(_str_200);
+			eprint(_str_210);
 			eprintln(s);
-			eprint(_str_201);
+			eprint(_str_211);
 			eprint(file);
-			eprint(_str_86);
+			eprint(_str_94);
 			fprintf(stderr, "%d", (int)(line_no));
-			eprint(_str_202);
+			eprint(_str_212);
 			eprint(mod);
 			eprint(_str_2);
 			eprint(fn_name);
-			eprintln(_str_203);
-			eprint(_str_204);
+			eprintln(_str_213);
+			eprint(_str_214);
 			eprintln(vcurrent_hash());
 			{
-				eprint(_str_205);
+				eprint(_str_215);
 				fprintf(stderr, "%p\n", (void*)(v_getpid()));
-				eprint(_str_206);
+				eprint(_str_216);
 				fprintf(stderr, "%p\n", (void*)(v_gettid()));
 			}
 		}
@@ -5098,15 +7129,15 @@ VNORETURN void panic_debug(i32 line_no, string file, string mod, string fn_name,
 VNORETURN void panic_fatal(void) {
 	string msg = _str_28;
 	{
-		i32 i = 0;
+		i64 i = 0;
 		for (; i < g_panic_state.len; i++) {
 			PanicRecord* rec = panic_record(i);
 			if (i > 0) {
-				msg = string__plus(msg, _str_209);
+				msg = string__plus(msg, _str_219);
 			}
 			msg = string__plus(msg, string__clone(rec->msg));
 			if (rec->recovered) {
-				msg = string__plus(msg, _str_210);
+				msg = string__plus(msg, _str_220);
 			}
 		}
 	}
@@ -5192,7 +7223,7 @@ void panic_frames_reset(void) {
 
 VNORETURN void panic_jump_next(void) {
 	PanicFrame* frame = g_panic_state.top;
-	i32 i = g_panic_state.len - 2;
+	i64 i = g_panic_state.len - 2;
 	while ((i >= 0) && ({PanicFrame* __ptr_eq_lhs_0 = (panic_record(i))->resume;
 	bool __ptr_eq_1 = (void*)(__ptr_eq_lhs_0) == (void*)(frame);
 	if (!__ptr_eq_1 && ((void*)(__ptr_eq_lhs_0) != NULL) && ((void*)(frame) != NULL)) {
@@ -5224,19 +7255,19 @@ VNORETURN void panic_n2(string s, i64 number1, i64 number2) {
 	v_panic(({ string __v3_internal_symbol_join_0[4]; __v3_internal_symbol_join_0[0] = s; __v3_internal_symbol_join_0[1] = impl_i64_to_string(number1); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(number2); string_plus_many(4, __v3_internal_symbol_join_0); }));
 }
 
-void panic_on_negative_cap(i32 cap) {
+void panic_on_negative_cap(i64 cap) {
 	if (cap < 0) {
 		panic_n(_str_32, cap);
 	}
 }
 
-void panic_on_negative_len(i32 len) {
+void panic_on_negative_len(i64 len) {
 	if (len < 0) {
 		panic_n(_str_31, len);
 	}
 }
 
-inline PanicRecord* panic_record(i32 i) {
+inline PanicRecord* panic_record(i64 i) {
 	return &(g_panic_state.records)[i];
 }
 
@@ -5271,7 +7302,7 @@ __v_option_string panic_recover_frame(void* frame) {
 
 VNORETURN void panic_unwind(string msg, PanicDebugInfo debug) {
 	if (g_panic_state.len == g_panic_state.cap) {
-		i32 new_cap = (i32)((g_panic_state.cap == 0 ? 4 : g_panic_state.cap * 2));
+		i64 new_cap = (i64)((g_panic_state.cap == 0 ? 4 : g_panic_state.cap * 2));
 		PanicRecord* records = (PanicRecord*)(realloc(g_panic_state.records, (size_t)(new_cap) * (size_t)(sizeof(PanicRecord))));
 		if (records == NULL) {
 			panic_frames_reset();
@@ -5307,14 +7338,29 @@ void print_backtrace(void) {
 	}
 }
 
-bool print_backtrace_skipping_top_frames(i32 xskipframes) {
+bool print_backtrace_skipping_top_frames(i64 xskipframes) {
 	{
-		i32 skipframes = xskipframes + 2;
+		i64 skipframes = xskipframes + 2;
 		{
-			println(({ string __v3_internal_symbol_join_0[2]; __v3_internal_symbol_join_0[0] = _str_178; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)(skipframes), 10, __v3_internal_symbol_join_0_number_1); string_plus_many(2, __v3_internal_symbol_join_0); }));
+			return print_backtrace_skipping_top_frames_linux(skipframes);
 		}
 	}
 	return false;
+}
+
+bool print_backtrace_skipping_top_frames_linux(i64 skipframes) {
+	{
+		{
+			{
+				{
+					eprintln(_str_198);
+					eprintln(_str_199);
+				}
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 void println(string s) {
@@ -5346,13 +7392,13 @@ void set_stream_unbuffered(FILE* stream) {
 	setvbuf(stream, (char*)(NULL), _IONBF, (size_t)(0));
 }
 
-string strconv__format_int(i64 n, i32 radix) {
+string strconv__format_int(i64 n, i64 radix) {
 	{
 		if ((radix < 2) || (radix > 36)) {
-			panic_n(_str_283, radix);
+			panic_n(_str_293, radix);
 		}
 		if (n == 0) {
-			return _str_50;
+			return _str_59;
 		}
 		u64 n_copy = (u64)(n);
 		u64 uradix = (u64)(radix);
@@ -5364,7 +7410,7 @@ string strconv__format_int(i64 n, i32 radix) {
 		string res = _str_28;
 		while (n_copy != 0) {
 			string tmp_0 = res;
-			i32 bdx = (i32)(({ u64 _t1 = (u64)(n_copy); u64 _t2 = (u64)(uradix); if (_t2 == 0) v_panic(_S("modulo by zero")); (u64)(_t1 % _t2); }));
+			i64 bdx = (i64)(({ u64 _t1 = (u64)(n_copy); u64 _t2 = (u64)(uradix); if (_t2 == 0) v_panic(_S("modulo by zero")); (u64)(_t1 % _t2); }));
 			string tmp_1 = u8__ascii_str((strconv__base_digits).str[bdx]);
 			res = string__plus(tmp_1, res);
 			string__free(&tmp_0);
@@ -5372,7 +7418,7 @@ string strconv__format_int(i64 n, i32 radix) {
 			n_copy /= uradix;
 		}
 		if (have_minus) {
-			string final_res = string__plus(_str_66, res);
+			string final_res = string__plus(_str_74, res);
 			string__free(&res);
 			return final_res;
 		}
@@ -5380,20 +7426,20 @@ string strconv__format_int(i64 n, i32 radix) {
 	}
 }
 
-string strconv__format_uint(u64 n, i32 radix) {
+string strconv__format_uint(u64 n, i64 radix) {
 	{
 		if ((radix < 2) || (radix > 36)) {
-			panic_n(_str_283, radix);
+			panic_n(_str_293, radix);
 		}
 		if (n == 0) {
-			return _str_50;
+			return _str_59;
 		}
 		u64 n_copy = n;
 		string res = _str_28;
 		u64 uradix = (u64)(radix);
 		while (n_copy != 0) {
 			string tmp_0 = res;
-			string tmp_1 = u8__ascii_str((strconv__base_digits).str[(i32)(({ u64 _t1 = (u64)(n_copy); u64 _t2 = (u64)(uradix); if (_t2 == 0) v_panic(_S("modulo by zero")); (u64)(_t1 % _t2); }))]);
+			string tmp_1 = u8__ascii_str((strconv__base_digits).str[(i64)(({ u64 _t1 = (u64)(n_copy); u64 _t2 = (u64)(uradix); if (_t2 == 0) v_panic(_S("modulo by zero")); (u64)(_t1 % _t2); }))]);
 			res = string__plus(tmp_1, res);
 			string__free(&tmp_0);
 			string__free(&tmp_1);
@@ -5403,10 +7449,10 @@ string strconv__format_uint(u64 n, i32 radix) {
 	}
 }
 
-u8 string__at(string s, i32 idx) {
+u8 string__at(string s, i64 idx) {
 	{
 		if ((idx < 0) || (idx >= s.len)) {
-			panic_n2(_str_110, idx, s.len);
+			panic_n2(_str_118, idx, s.len);
 		}
 	}
 	return (s.str)[idx];
@@ -5415,23 +7461,23 @@ u8 string__at(string s, i32 idx) {
 u8 string__at_i64(string s, i64 idx) {
 	{
 		if ((idx < 0) || (idx >= (i64)(s.len))) {
-			panic_n2(_str_110, idx, s.len);
+			panic_n2(_str_118, idx, s.len);
 		}
 	}
-	return (s.str)[(i32)(idx)];
+	return (s.str)[(i64)(idx)];
 }
 
-u8 string__at_ni(string s, i32 idx) {
+u8 string__at_ni(string s, i64 idx) {
 	return string__at(s, v_ni_index(idx, s.len));
 }
 
 u8 string__at_u64(string s, u64 idx) {
 	{
 		if (idx >= (u64)(s.len)) {
-			v_panic(({ string __v3_internal_symbol_join_0[4]; __v3_internal_symbol_join_0[0] = _str_111; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(idx), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(s.len); string_plus_many(4, __v3_internal_symbol_join_0); }));
+			v_panic(({ string __v3_internal_symbol_join_0[4]; __v3_internal_symbol_join_0[0] = _str_119; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(idx), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(s.len); string_plus_many(4, __v3_internal_symbol_join_0); }));
 		}
 	}
-	return (s.str)[(i32)(idx)];
+	return (s.str)[(i64)(idx)];
 }
 
 inline string string__clone(string a) {
@@ -5462,7 +7508,7 @@ inline bool string__eq(string s, string a) {
 void string__free(string* s) {
 	if (s->is_lit == -98761234) {
 		u8* double_free_msg = (u8*)("double string.free() detected\n");
-		i32 double_free_msg_len = vstrlen(double_free_msg);
+		i64 double_free_msg_len = vstrlen(double_free_msg);
 		{
 			_write_buf_to_fd(1, double_free_msg, double_free_msg_len);
 		}
@@ -5480,9 +7526,9 @@ void string__free(string* s) {
 }
 
 bool string__lt(string s, string a) {
-	i32 min_len = (i32)((s.len < a.len ? s.len : a.len));
+	i64 min_len = (i64)((s.len < a.len ? s.len : a.len));
 	if (min_len > 0) {
-		i32 cmp = vmemcmp((void*)(s.str), (void*)(a.str), min_len);
+		i64 cmp = vmemcmp((void*)(s.str), (void*)(a.str), min_len);
 		if (cmp != 0) {
 			return cmp < 0;
 		}
@@ -5495,10 +7541,10 @@ inline string string__plus(string s, string a) {
 }
 
 inline string string__plus_two(string s, string a, string b) {
-	i32 slen = (i32)((s.len > 0 ? s.len : 0));
-	i32 alen = (i32)((a.len > 0 ? a.len : 0));
-	i32 blen = (i32)((b.len > 0 ? b.len : 0));
-	i32 new_len = (alen + blen) + slen;
+	i64 slen = (i64)((s.len > 0 ? s.len : 0));
+	i64 alen = (i64)((a.len > 0 ? a.len : 0));
+	i64 blen = (i64)((b.len > 0 ? b.len : 0));
+	i64 new_len = (alen + blen) + slen;
 	string res = (string){.str = malloc_string_buffer(new_len + 1), .len = new_len};
 	{
 		if (slen > 0) {
@@ -5515,14 +7561,14 @@ inline string string__plus_two(string s, string a, string b) {
 	return res;
 }
 
-inline string string__substr(string s, i32 start, i32 _end) {
-	i32 end = (i32)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? s.len : _end));
+inline string string__substr(string s, i64 start, i64 _end) {
+	i64 end = (i64)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? s.len : _end));
 	{
 		if ((start > end) || (start > s.len) || (end > s.len) || (start < 0) || (end < 0)) {
 			string__substr_panic(s, start, end);
 		}
 	}
-	i32 len = end - start;
+	i64 len = end - start;
 	if (len == s.len) {
 		return string__clone(s);
 	}
@@ -5534,9 +7580,9 @@ inline string string__substr(string s, i32 start, i32 _end) {
 	return res;
 }
 
-string string__substr_ni(string s, i32 _start, i32 _end) {
-	i32 start = _start;
-	i32 end = (i32)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? s.len : _end));
+string string__substr_ni(string s, i64 _start, i64 _end) {
+	i64 start = _start;
+	i64 end = (i64)(((_end == builtin__max_i64) || (_end == builtin__max_i32) ? s.len : _end));
 	if (start < 0) {
 		start = s.len + start;
 		if (start < 0) {
@@ -5555,7 +7601,7 @@ string string__substr_ni(string s, i32 _start, i32 _end) {
 	if ((start > s.len) || (end < start)) {
 		return _str_28;
 	}
-	i32 len = end - start;
+	i64 len = end - start;
 	string res = (string){.str = malloc_string_buffer(len + 1), .len = len};
 	{
 		vmemcpy_unchecked((void*)(res.str), (void*)(s.str + start), len);
@@ -5564,14 +7610,14 @@ string string__substr_ni(string s, i32 _start, i32 _end) {
 	return res;
 }
 
-__attribute__((noinline)) VNORETURN void string__substr_panic(string s, i32 start, i32 end) {
-	v_panic(({ string __v3_internal_symbol_join_0[8]; __v3_internal_symbol_join_0[0] = _str_107; __v3_internal_symbol_join_0[1] = impl_i64_to_string(start); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(end); __v3_internal_symbol_join_0[4] = _str_108; __v3_internal_symbol_join_0[5] = impl_i64_to_string(s.len); __v3_internal_symbol_join_0[6] = _str_109; __v3_internal_symbol_join_0[7] = s; string_plus_many(8, __v3_internal_symbol_join_0); }));
+__attribute__((noinline)) VNORETURN void string__substr_panic(string s, i64 start, i64 end) {
+	v_panic(({ string __v3_internal_symbol_join_0[8]; __v3_internal_symbol_join_0[0] = _str_115; __v3_internal_symbol_join_0[1] = impl_i64_to_string(start); __v3_internal_symbol_join_0[2] = _str_19; __v3_internal_symbol_join_0[3] = impl_i64_to_string(end); __v3_internal_symbol_join_0[4] = _str_116; __v3_internal_symbol_join_0[5] = impl_i64_to_string(s.len); __v3_internal_symbol_join_0[6] = _str_117; __v3_internal_symbol_join_0[7] = s; string_plus_many(8, __v3_internal_symbol_join_0); }));
 }
 
 inline string string_concat_pair(string s, string a) {
-	i32 slen = (i32)((s.len > 0 ? s.len : 0));
-	i32 alen = (i32)((a.len > 0 ? a.len : 0));
-	i32 new_len = alen + slen;
+	i64 slen = (i64)((s.len > 0 ? s.len : 0));
+	i64 alen = (i64)((a.len > 0 ? a.len : 0));
+	i64 new_len = alen + slen;
 	string res = (string){.str = malloc_string_buffer(new_len + 1), .len = new_len};
 	{
 		if (slen > 0) {
@@ -5585,7 +7631,7 @@ inline string string_concat_pair(string s, string a) {
 	return res;
 }
 
-inline string string_plus_many(i32 data_len, string* input_base) {
+inline string string_plus_many(i64 data_len, string* input_base) {
 	if (data_len == 3) {
 		return string__plus_two((input_base)[0], (input_base)[1], (input_base)[2]);
 	}
@@ -5595,23 +7641,23 @@ inline string string_plus_many(i32 data_len, string* input_base) {
 	return string_plus_many_general(data_len, input_base);
 }
 
-string string_plus_many_general(i32 data_len, string* input_base) {
-	i32 new_len = 0;
+string string_plus_many_general(i64 data_len, string* input_base) {
+	i64 new_len = 0;
 	{
-		i32 i = 0;
+		i64 i = 0;
 		for (; i < data_len; i++) {
 			string part = (input_base)[i];
-			new_len += (i32)((part.len > 0 ? part.len : 0));
+			new_len += (i64)((part.len > 0 ? part.len : 0));
 		}
 	}
 	string res = (string){.str = malloc_string_buffer(new_len + 1), .len = new_len};
-	i32 offset = 0;
+	i64 offset = 0;
 	{
 		{
-			i32 i = 0;
+			i64 i = 0;
 			for (; i < data_len; i++) {
 				string part = (input_base)[i];
-				i32 part_len = (i32)((part.len > 0 ? part.len : 0));
+				i64 part_len = (i64)((part.len > 0 ? part.len : 0));
 				if (part_len > 0) {
 					vmemcpy_unchecked((void*)(res.str + offset), (void*)(part.str), part_len);
 					offset += part_len;
@@ -5641,7 +7687,7 @@ string strings__Builder__str(Array* b) {
 	return s;
 }
 
-inline void strings__Builder__write_ptr(Array* b, u8* ptr, i32 len) {
+inline void strings__Builder__write_ptr(Array* b, u8* ptr, i64 len) {
 	if ((len <= 0) || (ptr == NULL)) {
 		return;
 	}
@@ -5661,7 +7707,7 @@ void strings__Builder__write_runes(Array* b, Array runes) {
 	u8 buffer[5];
 	memmove(buffer, (u8[5]){0}, sizeof(buffer));
 	{
-		i32 __for_idx_0 = 0;
+		i64 __for_idx_0 = 0;
 		for (; __for_idx_0 < runes.len; __for_idx_0++) {
 			u32 r = *(u32*)(array_get(runes, __for_idx_0));
 			string res = utf32_to_str_no_malloc((u32)(r), &((u8*[]){&buffer[0]})[0]);
@@ -5678,7 +7724,7 @@ inline void strings__Builder__write_string(Array* b, string s) {
 	}
 }
 
-Array strings__new_builder(i32 initial_size) {
+Array strings__new_builder(i64 initial_size) {
 	Array res = (Array)(__new_array_noscan(0, initial_size, sizeof(u8)));
 	{
 		res.flags |= 1;
@@ -5686,9 +7732,9 @@ Array strings__new_builder(i32 initial_size) {
 	return res;
 }
 
-string tos(u8* s, i32 len) {
+string tos(u8* s, i64 len) {
 	if (s == 0) {
-		v_panic(_str_94);
+		v_panic(_str_102);
 	}
 	return (string){.str = s, .len = len};
 }
@@ -5701,28 +7747,28 @@ inline string u64__str(u64 nn) {
 		u64 n = nn;
 		u64 d = (u64)(0);
 		if (n == 0) {
-			return _str_50;
+			return _str_59;
 		}
-		i32 __v3_internal_symbol_macro_max = 20;
+		i64 __v3_internal_symbol_macro_max = 20;
 		u8* buf = malloc_noscan(__v3_internal_symbol_macro_max + 1);
-		i32 v_index = __v3_internal_symbol_macro_max;
+		i64 v_index = __v3_internal_symbol_macro_max;
 		(buf)[v_index] = 0;
 		v_index--;
 		while (n > 0) {
 			u64 n1 = ({ u64 _t1 = (u64)(n); u64 _t2 = (u64)(100); if (_t2 == 0) v_panic(_S("division by zero")); (u64)(_t1 / _t2); });
 			d = ((u64)(((u64)(			(n - (n1 * 100)))) << (1)));
 			n = n1;
-			(buf)[v_index] = (builtin__digit_pairs).str[(i32)(d)];
+			(buf)[v_index] = (builtin__digit_pairs).str[(i64)(d)];
 			v_index--;
 			d++;
-			(buf)[v_index] = (builtin__digit_pairs).str[(i32)(d)];
+			(buf)[v_index] = (builtin__digit_pairs).str[(i64)(d)];
 			v_index--;
 		}
 		v_index++;
 		if (d < 20) {
 			v_index++;
 		}
-		i32 diff = __v3_internal_symbol_macro_max - v_index;
+		i64 diff = __v3_internal_symbol_macro_max - v_index;
 		vmemmove((void*)(buf), (void*)(buf + v_index), diff + 1);
 		return tos(buf, diff);
 	}
@@ -5733,7 +7779,7 @@ inline string u64_to_hex_no_leading_zeros(u64 nn, u8 len) {
 	u8 buf[17];
 	memmove(buf, (u8[17]){0}, sizeof(buf));
 	buf[len] = 0;
-	i32 i = 0;
+	i64 i = 0;
 	{
 		i = len - 1;
 		for (; i >= 0; i--) {
@@ -5745,7 +7791,7 @@ inline string u64_to_hex_no_leading_zeros(u64 nn, u8 len) {
 			}
 		}
 	}
-	i32 res_len = len - i;
+	i64 res_len = len - i;
 	return tos((u8*)(memdup((void*)(&buf[i]), res_len + 1)), res_len);
 }
 
@@ -5762,7 +7808,7 @@ string u8__vstring(u8* bp) {
 	return (string){.str = bp, .len = vstrlen(bp)};
 }
 
-string u8__vstring_with_len(u8* bp, i32 len) {
+string u8__vstring_with_len(u8* bp, i64 len) {
 	return (string){.str = bp, .len = len, .is_lit = 0};
 }
 
@@ -5774,26 +7820,26 @@ void unbuffer_stdout(void) {
 	}
 }
 
-i32 utf32_decode_to_buffer(u32 code, u8** buf) {
+i64 utf32_decode_to_buffer(u32 code, u8** buf) {
 	{
-		i32 icode = (i32)(code);
+		i64 icode = (i64)(code);
 		u8* buffer = (u8*)(*buf);
 		if (code <= 127) {
 			(buffer)[0] = (u8)(icode);
 			return 1;
 		} else if (code <= 2047) {
-			(buffer)[0] = 192 | (u8)((i32)(((i32)(			icode)) >> (6)));
+			(buffer)[0] = 192 | (u8)((i64)(((i64)(			icode)) >> (6)));
 			(buffer)[1] = 128 | (u8)(icode & 63);
 			return 2;
 		} else if ((code <= 65535) && ((code < 0xd800) || (code > 0xdfff))) {
-			(buffer)[0] = 224 | (u8)((i32)(((i32)(			icode)) >> (12)));
-			(buffer)[1] = 128 | ((u8)((i32)(((i32)(			icode)) >> (6))) & 63);
+			(buffer)[0] = 224 | (u8)((i64)(((i64)(			icode)) >> (12)));
+			(buffer)[1] = 128 | ((u8)((i64)(((i64)(			icode)) >> (6))) & 63);
 			(buffer)[2] = 128 | (u8)(icode & 63);
 			return 3;
 		} else if ((code > 65535) && (code <= 1114111)) {
-			(buffer)[0] = 240 | (u8)((i32)(((i32)(			icode)) >> (18)));
-			(buffer)[1] = 128 | ((u8)((i32)(((i32)(			icode)) >> (12))) & 63);
-			(buffer)[2] = 128 | ((u8)((i32)(((i32)(			icode)) >> (6))) & 63);
+			(buffer)[0] = 240 | (u8)((i64)(((i64)(			icode)) >> (18)));
+			(buffer)[1] = 128 | ((u8)((i64)(((i64)(			icode)) >> (12))) & 63);
+			(buffer)[2] = 128 | ((u8)((i64)(((i64)(			icode)) >> (6))) & 63);
 			(buffer)[3] = 128 | (u8)(icode & 63);
 			return 4;
 		}
@@ -5813,13 +7859,30 @@ string utf32_to_str(u32 code) {
 
 string utf32_to_str_no_malloc(u32 code, u8** buf) {
 	{
-		i32 len = utf32_decode_to_buffer(code, buf);
+		i64 len = utf32_decode_to_buffer(code, buf);
 		((*buf))[len] = 0;
 		return tos((*buf), len);
 	}
 }
 
-VNORETURN void v_exit(i32 code) {
+void v3_gcboehm_runtime_init(void) {
+	bool debugger_workaround = gc_prepare_for_debugger_init();
+	GC_set_pages_executable(0);
+	bool host_initialized_gc = GC_is_init_called() != 0;
+	if (!host_initialized_gc) {
+		GC_set_all_interior_pointers(1);
+	}
+	{
+		if (GC_is_init_called() == 0) {
+			GC_set_free_space_divisor(1);
+		}
+	}
+	v_gc_init();
+	v_gc_register_displacement(sizeof(void*));
+	gc_restore_roots_after_debugger_init(debugger_workaround);
+}
+
+VNORETURN void v_exit(i64 code) {
 	{
 		exit(code);
 	}
@@ -5827,35 +7890,35 @@ VNORETURN void v_exit(i32 code) {
 	}
 }
 
-inline i32 v_fixed_index(i32 i, i32 len) {
+inline i64 v_fixed_index(i64 i, i64 len) {
 	{
 		if ((i < 0) || (i >= len)) {
-			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_191; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)((i64)(i)), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_192; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
+			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_201; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)((i64)(i)), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_202; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
 		}
 	}
 	return i;
 }
 
-inline i32 v_fixed_index_i64(i64 i, i32 len) {
+inline i64 v_fixed_index_i64(i64 i, i64 len) {
 	{
 		if ((i < 0) || (i >= (i64)(len))) {
-			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_191; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)(i), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_192; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
+			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_201; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)(i), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_202; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
 		}
 	}
-	return (i32)(i);
+	return (i64)(i);
 }
 
-inline i32 v_fixed_index_ni(i32 i, i32 len) {
+inline i64 v_fixed_index_ni(i64 i, i64 len) {
 	return v_fixed_index(v_ni_index(i, len), len);
 }
 
-inline i32 v_fixed_index_u64(u64 i, i32 len) {
+inline i64 v_fixed_index_u64(u64 i, i64 len) {
 	{
 		if (i >= (u64)(len)) {
-			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_191; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(i), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_192; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
+			v_panic(({ string __v3_internal_symbol_join_0[5]; __v3_internal_symbol_join_0[0] = _str_201; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(i), 10, __v3_internal_symbol_join_0_number_1); __v3_internal_symbol_join_0[2] = _str_202; u8 __v3_internal_symbol_join_0_number_3[66]; __v3_internal_symbol_join_0[3] = v3_i64_buf((i64)((i64)(len)), 10, __v3_internal_symbol_join_0_number_3); __v3_internal_symbol_join_0[4] = _str_22; string_plus_many(5, __v3_internal_symbol_join_0); }));
 		}
 	}
-	return (i32)(i);
+	return (i64)(i);
 }
 
 void v_free(void* ptr) {
@@ -5871,9 +7934,6 @@ void v_free(void* ptr) {
 		return;
 	}
 	{
-		{
-			free(ptr);
-		}
 	}
 }
 
@@ -5884,28 +7944,30 @@ u64 v_getpid(void) {
 }
 
 u64 v_gettid(void) {
-	return v_getpid();
+	{
+		return (u64)(v3_gettid());
+	}
 }
 
-inline u8* v_malloc(i32 n) {
+inline u8* v_malloc(i64 n) {
 	if (n < 0) {
-		_memory_panic(_str_159, n);
+		_memory_panic(_str_167, n);
 	} else if (n == 0) {
 		return (u8*)(NULL);
 	}
 	u8* res = (u8*)(NULL);
 	{
 		{
-			res = (u8*)(malloc(n));
+			res = (u8*)(v_gc_malloc(n));
 		}
 	}
 	if (res == 0) {
-		_memory_panic(_str_159, n);
+		_memory_panic(_str_167, n);
 	}
 	return res;
 }
 
-inline i32 v_ni_index(i32 i, i32 len) {
+inline i64 v_ni_index(i64 i, i64 len) {
 	if (i < 0) {
 		return len + i;
 	} else {
@@ -5919,14 +7981,14 @@ VNORETURN void v_panic(string s) {
 	}
 	{
 		flush_stdout();
-		eprint(_str_200);
+		eprint(_str_210);
 		eprintln(s);
-		eprint(_str_204);
+		eprint(_str_214);
 		eprintln(vcurrent_hash());
 		{
-			eprint(_str_205);
+			eprint(_str_215);
 			fprintf(stderr, "%p\n", (void*)(v_getpid()));
-			eprint(_str_206);
+			eprint(_str_216);
 			fprintf(stderr, "%p\n", (void*)(v_gettid()));
 		}
 		flush_stdout();
@@ -5954,47 +8016,53 @@ void v_segmentation_fault_handler(i32 signal_number) {
 	}
 }
 
-inline i32 v_slice_index_i64(i64 i) {
+inline i64 v_slice_index_i64(i64 i) {
 	if ((i < (i64)(builtin__min_int)) || (i > (i64)(builtin__max_int))) {
-		v_panic(({ string __v3_internal_symbol_join_0[2]; __v3_internal_symbol_join_0[0] = _str_193; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)(i), 10, __v3_internal_symbol_join_0_number_1); string_plus_many(2, __v3_internal_symbol_join_0); }));
+		v_panic(({ string __v3_internal_symbol_join_0[2]; __v3_internal_symbol_join_0[0] = _str_203; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_i64_buf((i64)(i), 10, __v3_internal_symbol_join_0_number_1); string_plus_many(2, __v3_internal_symbol_join_0); }));
 	}
-	return (i32)(i);
+	return (i64)(i);
 }
 
-inline i32 v_slice_index_u64(u64 i) {
+inline i64 v_slice_index_u64(u64 i) {
 	if (i > (u64)(builtin__max_int)) {
-		v_panic(({ string __v3_internal_symbol_join_0[2]; __v3_internal_symbol_join_0[0] = _str_193; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(i), 10, __v3_internal_symbol_join_0_number_1); string_plus_many(2, __v3_internal_symbol_join_0); }));
+		v_panic(({ string __v3_internal_symbol_join_0[2]; __v3_internal_symbol_join_0[0] = _str_203; u8 __v3_internal_symbol_join_0_number_1[66]; __v3_internal_symbol_join_0[1] = v3_u64_buf((u64)(i), 10, __v3_internal_symbol_join_0_number_1); string_plus_many(2, __v3_internal_symbol_join_0); }));
 	}
-	return (i32)(i);
+	return (i64)(i);
 }
 
-inline u8* vcalloc(i32 n) {
+inline u8* vcalloc(i64 n) {
 	if (n < 0) {
-		_memory_panic(_str_166, n);
+		_memory_panic(_str_174, n);
 	} else if (n == 0) {
 		return (u8*)(NULL);
 	}
 	{
+		return (u8*)(v_gc_malloc(n));
+	}
+	return (u8*)(NULL);
+}
+
+inline u8* vcalloc_noscan(i64 n) {
+	{
+		if (n < 0) {
+			_memory_panic(_str_175, n);
+		}
 		{
-			void* r = calloc(1, n);
-			return (u8*)(r);
+			void* res = v_gc_malloc_atomic(n);
+			{
+				memset(res, 0, n);
+			}
+			return (u8*)(res);
 		}
 	}
 	return (u8*)(NULL);
 }
 
-inline u8* vcalloc_noscan(i32 n) {
-	{
-		return vcalloc(n);
-	}
-	return (u8*)(NULL);
-}
-
 string vcurrent_hash(void) {
-	return _str_194;
+	return _str_204;
 }
 
-inline i32 vmemcmp(void* const_s1, void* const_s2, i32 n) {
+inline i64 vmemcmp(void* const_s1, void* const_s2, i64 n) {
 	if ((n == 0) || ((size_t)(const_s1) <= 0xFFFF) || ((size_t)(const_s2) <= 0xFFFF)) {
 		return 0;
 	}
@@ -6003,7 +8071,7 @@ inline i32 vmemcmp(void* const_s1, void* const_s2, i32 n) {
 	}
 }
 
-inline void* vmemcpy(void* dest, void* const_src, i32 n) {
+inline void* vmemcpy(void* dest, void* const_src, i64 n) {
 	if ((n == 0) || ((size_t)(dest) <= 0xFFFF) || ((size_t)(const_src) <= 0xFFFF)) {
 		return dest;
 	}
@@ -6013,7 +8081,7 @@ inline void* vmemcpy(void* dest, void* const_src, i32 n) {
 	return dest;
 }
 
-inline void vmemcpy_unchecked(void* dest, void* const_src, i32 n) {
+inline void vmemcpy_unchecked(void* dest, void* const_src, i64 n) {
 	if (n <= 0) {
 		return;
 	}
@@ -6022,7 +8090,7 @@ inline void vmemcpy_unchecked(void* dest, void* const_src, i32 n) {
 	}
 }
 
-inline void* vmemmove(void* dest, void* const_src, i32 n) {
+inline void* vmemmove(void* dest, void* const_src, i64 n) {
 	if ((n == 0) || ((size_t)(dest) <= 0xFFFF) || ((size_t)(const_src) <= 0xFFFF)) {
 		return dest;
 	}
@@ -6031,17 +8099,26 @@ inline void* vmemmove(void* dest, void* const_src, i32 n) {
 	}
 }
 
-Array voidptr__vbytes(void* data, i32 len) {
+inline void* vmemset(void* s, i64 c, i64 n) {
+	if ((n == 0) || ((size_t)(s) <= 0xFFFF)) {
+		return s;
+	}
+	{
+		return memset(s, c, n);
+	}
+}
+
+Array voidptr__vbytes(void* data, i64 len) {
 	array res = (array){.element_size = 1, .data = data, .len = len, .cap = len, .flags = 0};
 	return res;
 }
 
-inline i32 vstrlen(u8* s) {
-	return (i32)(strlen((char*)(s)));
+inline i64 vstrlen(u8* s) {
+	return (i64)(strlen((char*)(s)));
 }
 
-inline i32 vstrlen_char(char* s) {
-	return (i32)(strlen(s));
+inline i64 vstrlen_char(char* s) {
+	return (i64)(strlen(s));
 }
 
 // THE END.
