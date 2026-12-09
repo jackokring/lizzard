@@ -12,7 +12,8 @@ flexibility to extend the `*.js` ecosystem without relying on its syntax
 ```bash
 # to install bun from npm
 npm run bun
-# add to ~/.bashrc for bash (other shells vary)
+# OR via curl and add to ~/.bashrc for bash (other shells vary)
+curl -fsSL https://bun.com/install | bash
 echo 'export BUN_INSTALL="$HOME/.bun"' >> ~/.bashrc
 echo 'export PATH="$BUN_INSTALL/bin:$PATH"' >> ~/.bashrc
 # reload
@@ -21,6 +22,8 @@ source ~/.bashrc
 bun just
 # now just shows help
 just
+# maybe even link the /usr/bin/npm to bun by
+bun bun-link
 ```
 
 It should be noted that things can only get so far without setting a concrete
@@ -40,17 +43,14 @@ that they have little understanding of a massive context ...
 
 ## TODO List
 
-- [ ] `@include <file_no_ext>` for nested template (also `@js` and `@css`)
+- [ ] `@include '<file_no_ext>'` for nested template
   - `@@` for a literal `@`
 - [x] Pre-compiled minified `bootstrap` 5
 - [x] Pre compiled minified `htmx.min.js`
-- [x] Pre-compiled minified `marked.umd.js` for markdown expanding
 - [ ] JS (or WASM) for `v`'s backend to make worker for frontend
   - `v -o <*>.js <*>.v` for native JS output, `v -o <*>.c <*>.v` for `C` output
   - `emcc` from package `emscripten` for the WASM (and loading JS) from `C`
     when `emcc` is available
-  - Bun hack `sudo ln -s $(which bun) /usr/bin/npm` (leaves `node` offline).
-    It might need adding in some global or local `bun` (npm) packages
 - [ ] TUI monitor of backend using `term` and `term.ui`
 - [ ] Optional GUI monitor of backend or local dev server
   - Use `ui` as `gui` and `ui2` not pure `v` and smallest
@@ -58,12 +58,11 @@ that they have little understanding of a massive context ...
   - Seems an install and a new key store key for signing required
 - [ ] Other `C` based platform frontends option (ANSI)
 - [ ] Use `.vsh` for script files
-  - [ ] Use `just` embedding or includes `#!` recipes
-  - [x] Avoid `lua` mixing by apt package `liblua5.1-0-dev` fixing `luarocks`
-        config and use `--local` luarocks installs
-  - [ ] Maybe even `luajit` and `luarocks install sh` scripting
-    - `lua` is OK for many uses. I like it as a simple dynamic tool
-  - [ ] `python` for the large module system. (AI)
+  - [ ] Use `just` embedding shebang `#!` recipes
+- [x] Avoid `lua` mixing by apt package `liblua5.1-0-dev` fixing `luarocks`
+      config and use `--local` luarocks installs
+- [ ] Maybe even `luajit` and `luarocks install sh` scripting
+  - `lua` is OK for many uses. I like it as a simple dynamic tool
 - [ ] Embed `lua` backend for some uses
 - [x] Added `lua` frontend for some uses using `wasmoon`
 - [ ] `just` launch security verify by `: auth_task` before any RPC
@@ -85,16 +84,16 @@ that they have little understanding of a massive context ...
   - `app.static_compression_mime_types = [veb.mime_types['.less'], ...]` for
     all the types that should be compressed
   - For dynamic routes for some efficiency `app.use(veb.encode_auto[Context]())`
-- [ ] `favorite.ico`, `robots.txt`, `sitemap.xml` (maybe using sitemap indexes)
+- [ ] `favicon.svg`, `robots.txt`, `sitemap.xml` (maybe using sitemap indexes)
 - [ ] `https://github.com/commandprompt/plx` for maybe some `postgres` languages
       added in between `$$ ... $$` delimiters
 - [ ] `https://github.com/tablecli/tablecli` for maybe easy `postgres` TUI
-- [ ] `python` and `click` (nice CLI building) for tooling
-- [ ] `jquey`, `underscore` and `backbone` just in case needed
-- [ ] `lit` for some frontend JS options
+- [x] `python` and `click` (for nice CLI arguments) for tooling
+- [x] `jquey`, `underscore` and `backbone` just in case needed
+- [x] `lit` for some frontend JS options
 - [x] `bun` tooling too for `typescript`
-- [x] `chai` for testing
-- [ ] `mocha` backend testing also
+- [x] `chai` for `expect` and `should` testing
+- [x] `mocha` testing also
 
 ## All Done List
 
