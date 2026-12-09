@@ -102,6 +102,7 @@ build: check vlang uv-pipx
     # wasm.v build to wasm (DISABLED, UNSTABLE!) -o outfile option
     ### v -b wasm -os browser wasm.v/test.wasm.v || true
     ### v -b js -os browser wasm.v/test.js.v || true
+    ### v -cc emcc -os wasm32_emscripten -cflags '-sSINGLE_FILE=1' wasm.v/test.wasm.v -o wasm.v/test.js || true
     # main server
     v main.v
     # python package
