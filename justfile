@@ -99,7 +99,11 @@ build: check vlang uv-pipx
     bun build assets/front-ts/*.ts --outdir assets/front-js --target browser
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
+    # wasm.v build to wasm (DISABLED, UNSTABLE!) -o outfile option
+    ### v -b wasm -os browser wasm.v/test.wasm.v || true
+    # main server
     v main.v
+    # python package
     uv build
 
 # bun run --bun --install=fallback --watch [...]
