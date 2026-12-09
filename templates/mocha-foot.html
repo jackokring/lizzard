@@ -6,6 +6,9 @@
 </script>
 @include 'mocha-tests'
 <script class="mocha-exec">
-  mocha.run();
+  window.addEventListener('load', () => {
+    // mark any not ES module JS tests as defer
+    mocha.run();
+  });
 </script>
 @endif
