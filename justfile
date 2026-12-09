@@ -101,6 +101,7 @@ build: check vlang uv-pipx
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     # wasm.v build to wasm (DISABLED, UNSTABLE!) -o outfile option
     ### v -b wasm -os browser wasm.v/test.wasm.v || true
+    ### v -b js -os browser wasm.v/test.js.v || true
     # main server
     v main.v
     # python package
