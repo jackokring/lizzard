@@ -6,9 +6,9 @@ const VERSION = '1'
 import * as _ from '../../build-js/underscore-esm.js'
 import * as Backbone from '../../build-js/backbone.js'
 import { marked } from '../../build-js/marked.esm.js'
-import { LuaFactory } from '../wasmoon/dist/index.js'
+import { LuaFactory } from '../../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
-const factory = new LuaFactory('../wasmoon/dist/glue.wasm')
+const factory = new LuaFactory('../wasmoon/glue.wasm')
 // Create a standalone lua environment from the factory
 const lua = await factory.createEngine()
 

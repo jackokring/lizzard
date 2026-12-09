@@ -1,6 +1,10 @@
 {
   "exclude": [],
   "compilerOptions": {
+    "typeRoots": [
+      // "wasmoon/dist",
+      "node_modules/@types"
+    ],
     "importHelpers": true,
     "noEmitHelpers": true,
     "plugins": [

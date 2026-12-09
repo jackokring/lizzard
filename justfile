@@ -190,6 +190,7 @@ assets:
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
     # wasmoon is a whole emscripten build process of a git repo
+    {{ JUST }} sys copy-wasmoon
 
 # Upgrade all tooling (not assets)
 upgrade: tooling

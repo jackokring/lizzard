@@ -24,7 +24,7 @@ __export(exports_check_error, {
   getMessage: () => getMessage3
 });
 
-// assets/wasmoon/dist/index.js
+// wasmoon/dist/index.js
 var Decoration = class {
   constructor(a, b) {
     this.target = a, this.options = b;
@@ -6566,7 +6566,7 @@ function transformAsserterArgs(values) {
 
 // assets/back-ts/worker.ts
 var VERSION = "1";
-var factory = new LuaFactory("../wasmoon/dist/glue.wasm");
+var factory = new LuaFactory("../wasmoon/glue.wasm");
 var lua = await factory.createEngine();
 use(chai_as_promised_default);
 var should2 = should();

@@ -55,3 +55,7 @@ copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist
 # Copy js files and map files for htmx
 copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
     @echo "Copied vendor htmx assets"
+
+# Copy wasmoon wasm file
+copy-wasmoon:
+    cp wasmoon/dist/glue.wasm ./assets/wasmoon/
