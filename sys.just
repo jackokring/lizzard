@@ -44,10 +44,6 @@ cp-v file:
 cp-v-css file:
     cp node_modules/{{ file }}.css* ./assets/vendor/
 
-# Copy build js files which don't have to be served
-copy-build-js: (cp-b 'marked/lib/marked.esm') (cp-b 'jquery/dist/jquery') (cp-b 'underscore/underscore-esm') (cp-b 'backbone/backbone')
-    @echo "Copied build js (tree location)"
-
 # Copy css specific js, css
 copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist/js/bootstrap.bundle') (cp-v 'less/dist/less')
     @echo "Copied vendor css assets"

@@ -1,0 +1,53 @@
+{
+  "exclude": [],
+  "compilerOptions": {
+    "typeRoots": [
+      "../../node_modules/@types"
+    ],
+    "importHelpers": true,
+    "noEmitHelpers": true,
+    "plugins": [
+      {
+        "name": "ts-lit-plugin",
+        "strict": true,
+        "rules": {
+          "no-unknown-tag-name": "off",
+          "no-unknown-event": "warn"
+        }
+      }
+    ],
+    // Environment setup & latest features
+    "lib": [
+      "ESNext",
+      "WebWorker"
+    ],
+    "types": [
+      "bun",
+      "underscore",
+      "chai",
+      "chai-as-promised"
+    ],
+    "esModuleInterop": true,
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": false,
+    // Bundler mode
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    // Best practices
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    // Some stricter flags (disabled by default)
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false
+  }
+}

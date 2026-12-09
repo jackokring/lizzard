@@ -1,19 +1,20 @@
+/// <reference lib="webworker" />
 // Minimal hello-world service worker for the app shell.
 const VERSION = '1'
+declare const self: ServiceWorkerGlobalScope;
 
 // Avoid UMD on new builds
 // For some reason _ needs * as _ to get nvim type completion
-import * as _ from '../../build-js/underscore-esm.js'
-import * as Backbone from '../../build-js/backbone.js'
-import { marked } from '../../build-js/marked.esm.js'
+import _ from 'underscore'
+import { marked } from 'marked'
 import { LuaFactory } from '../../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
 const factory = new LuaFactory('../wasmoon/glue.wasm')
 // Create a standalone lua environment from the factory
 const lua = await factory.createEngine()
 
-import * as chai from '../chai/index.js';
-import chaiAsPromised from '../chai-as-promised/lib/chai-as-promised.js';
+import * as chai from 'chai';
+import chaiAsPromised from 'chai-as-promised';
 chai.use(chaiAsPromised);
 const { expect } = chai;
 const should = chai.should();

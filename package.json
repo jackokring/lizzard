@@ -16,7 +16,6 @@
     "@types/chai": "^5.2.3",
     "@types/jquery": "^4.0.1",
     "@types/marked": "^5.0.2",
-    "@types/serviceworker": "^0.0.211",
     "@types/underscore": "^1.13.0",
     "@typescript-eslint/parser": "^8.74.0",
     "chai": "^6.3.0",

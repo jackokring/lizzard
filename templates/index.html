@@ -16,7 +16,7 @@
 	<script>
     // load PWA worker
 		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/assets/back-js/worker.js')
+      navigator.serviceWorker.register('/assets/back-js/worker.js', { type: 'module' })
 		}
 	</script>
 @include 'mocha-head'

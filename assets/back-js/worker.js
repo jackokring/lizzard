@@ -2950,7 +2950,7 @@ var LuaFactory = class {
   }
 };
 
-// assets/chai/index.js
+// node_modules/chai/index.js
 var __defProp2 = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => (key in obj) ? __defProp2(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __name = (target, value) => __defProp2(target, "name", { value, configurable: true });
@@ -6325,7 +6325,7 @@ function getMessage3(errorLike) {
   return msg;
 }
 
-// assets/chai-as-promised/lib/chai-as-promised.js
+// node_modules/chai-as-promised/lib/chai-as-promised.js
 var checkError = exports_check_error;
 function chai_as_promised_default(chai, utils) {
   const Assertion = chai.Assertion;

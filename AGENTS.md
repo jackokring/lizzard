@@ -17,27 +17,25 @@ components in web pages.
 - **Database:** PostgreSQL via the builtin V ORM driver
 - **ORM / migrations:** V builtin ORM
 - **Frontend:** server-rendered HTML, `htmx` and `lit`
-- **PWA:** `assets/back-ts/worker.ts` (service worker). `assets/manifest.webmanifest`
-  and PNG icons in `assets/icons/` are planned.
+- **PWA:** `assets/back-ts/worker.ts` (service worker). `assets/manifest.json`
+  and SVG icons in `assets/icons/` are planned.
 - **Client JS:** vendored `assets/htmx.min.js` and `assets/less.js`, loaded by
   `templates/index.html`
 - **CSS:** `assets/less/main.less`, compiled in the browser
-  by `assets/vendor/less.js` with `bootstrap` version 5 available.
+  by `assets/vendor/less.js` with `bootstrap` version 5 available for UI.
 
 <!-- TODO: add anything else as it lands (auth, queues, hosting, CI...). -->
 
 ## Commands
 
-| Command          | Purpose                             |
-| ---------------- | ----------------------------------- |
-| `v install`      | Install dependencies                |
-| `v run main.v`   | Dev server                          |
-| `v main.v`       | Build binary                        |
-| `v -prod main.v` | Production build with optimizations |
+All commands are done via `just`. `just` on its own shows all the help and
+commands available relating to tooling and the build processing.
 
 <!-- TODO: add typecheck / lint / test / DB migration commands once scripts exist. -->
 
 ## Repository layout
+
+This site list must be kept upto date when it is noticed to not be correct.
 
 ```txt
 .
@@ -73,6 +71,7 @@ components in web pages.
 - Static files are in `assets/*`.
 - Keep htmx vendored in `assets/htmx.min.js`; no CDN dependency.
 - `.env` is gitignored. DO NOT expose this on github.
+- It is never the AI's role to update `.gitignore`.
 
 <!-- TODO: naming rules, error handling, logging, validation, auth patterns. -->
 
@@ -97,8 +96,6 @@ components in web pages.
   files (especially vendored assets) alone.
 - Never commit secrets or `.env`; don't hand-edit vendored `assets/htmx.min.js`
   or `assets/less.js`, or other vendored minified JS code.
-- Verify changes with `v main.v`, then run `v run .` and check `GET /api` and
-  `/assets/main.less` (static MIME errors only show up at startup).
 - Update this file when a new convention or stack piece becomes permanent.
 
 <!-- TODO: commit/PR conventions, review expectations, and any hard "do not touch" areas. -->

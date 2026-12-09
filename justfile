@@ -186,7 +186,7 @@ tooling: uv-pipx vlang sync && complete
 # Refresh updatable online live assets
 assets:
     {{ JUST }} sys copy-test-modules
-    {{ JUST }} sys copy-build-js
+    # some node_modules assets used in imports in ESM ts scripts for .d.ts files
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
     # wasmoon is a whole emscripten build process of a git repo
