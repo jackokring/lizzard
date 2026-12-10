@@ -209,7 +209,7 @@ update: tooling
 # Build browser test include mocha-tests.html
 [private]
 tests-ui:
-    #!/user/bin/env bash
+    #!/usr/bin/env bash
     echo "" > templates/mocha-tests.html
     for i in assets/tests-js/*.js; do
       echo "<script src='/${i}' type='module'></script>" >> templates/mocha-tests.html
