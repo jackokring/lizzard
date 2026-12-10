@@ -92,7 +92,7 @@ check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v ... && uv build
-build: check vlang uv-pipx
+build: check vlang uv-pipx && tests-ui
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
     # pure front end module js build
@@ -207,9 +207,9 @@ update: tooling
     uv sync --upgrade
 
 # Build browser test include mocha-tests.html
-tests-ui: check
+[private]
+tests-ui:
     #!/user/bin/env bash
-    bun build assets/tests-ts/*.ts --outdir assets/tests-js/
     echo "" > templates/mocha-tests.html
     for i in assets/tests-js/*.js; do
       echo "<script src='/${i}' type='module'></script>" >> templates/mocha-tests.html
