@@ -92,7 +92,7 @@ check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v ... && uv build
-build: check vlang uv-pipx && tests-ui
+build: check vlang uv-pipx && tests-ui assets-copy
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
     # pure front end module js build
@@ -188,7 +188,8 @@ tooling: uv-pipx vlang sync && complete
     @echo "No errors? Good."
 
 # Refresh updatable online live assets
-assets:
+[private]
+assets-copy:
     {{ JUST }} sys copy-test-modules
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
@@ -216,6 +217,7 @@ tests-ui:
     done
 
 # Install bash shell completions
+[private]
 complete:
     mkdir -p ~/.local/share/bash-completion/completions
     {{ just_executable() }} --completions bash > ~/.local/share/bash-completion/completions/just
