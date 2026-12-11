@@ -55,7 +55,7 @@ copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
 # Copy wasmoon wasm file after build
 copy-wasmoon:
     #!/usr/bin/env bash
-    pusd wasmoon
+    pushd wasmoon
     bun install
     which emcc || sudo {{ APT }} install emscripten || echo "You've got no WASM"
     which emcc || exit 0

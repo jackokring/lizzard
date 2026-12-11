@@ -3623,7 +3623,7 @@ typedef enum {
 	closure__MemoryProtectAtrr__read_write = 1,
 } closure__MemoryProtectAtrr;
 
-typedef struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
+typedef struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
 typedef struct ArrayDataHeader ArrayDataHeader;
 typedef struct AutostrAddrStackState AutostrAddrStackState;
 typedef struct DenseArray DenseArray;
@@ -3744,8 +3744,8 @@ typedef u64 Array_fixed_u64_47[47];
 typedef u64 Array_fixed_u64_584[584];
 typedef u64 Array_fixed_u64_652[652];
 typedef u64 Array_fixed_u64_86[86];
+typedef u8 Array_fixed_u8_12[12];
 typedef u8 Array_fixed_u8_128[128];
-typedef u8 Array_fixed_u8_15[15];
 typedef u8 Array_fixed_u8_17[17];
 typedef u8 Array_fixed_u8_20[20];
 typedef u8 Array_fixed_u8_256[256];
@@ -3754,9 +3754,9 @@ typedef u8 Array_fixed_u8_32[32];
 typedef u8 Array_fixed_u8_33[33];
 typedef u8 Array_fixed_u8_4096[4096];
 typedef u8 Array_fixed_u8_5[5];
-typedef u8 Array_fixed_u8_6[6];
 typedef u8 Array_fixed_u8_64[64];
 typedef u8 Array_fixed_u8_768[768];
+typedef u8 Array_fixed_u8_8[8];
 typedef void* Array_fixed_voidptr_11[11];
 typedef void* Array_fixed_voidptr_256[256];
 typedef void* Array_fixed_voidptr_64[64];
@@ -3772,7 +3772,7 @@ typedef void (*_fn_ptr_39790037d38ea68)(void);
 typedef void (*_fn_ptr_5373f7edc7b60e26)(void*);
 typedef void (*_fn_ptr_1a3da2026b1489ea)(void*, void*);
 
-typedef struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
+typedef struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1;
 typedef struct ArrayDataHeader ArrayDataHeader;
 typedef struct AutostrAddrStackState AutostrAddrStackState;
 typedef struct DenseArray DenseArray;
@@ -3880,7 +3880,7 @@ struct map {
 	VMapData* data;
 };
 
-struct AnonStruct__x2f_home_x2f_jacko_x2f_lizzard_x2f_vlang_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 {
+struct AnonStruct__x2f_home_x2f_jackokring_x2f_lizzard_x2f_vlang_uarm64_x2f_vlib_x2f_builtin_x2f_string_x2e_v_1 {
 	bool allow_extra_chars;
 	bool allow_overflow;
 };
@@ -5882,8 +5882,8 @@ string builtin__si_g64_code = (string){(u8*)"0xfe0f", 6, 1};
 #define builtin__cp_utf8 (65001)
 #define closure__assumed_page_size (((i64)(0x4000)))
 #define closure__ppc64_architecture (((i64)(11)))
-const u8 closure__closure_thunk[15] = {((u8)(0xF3)), 0x44, 0x0F, 0x7E, 0x3D, 0xF7, 0xBF, 0xFF, 0xFF, 0xFF, 0x25, 0xF9, 0xBF, 0xFF, 0xFF};
-const u8 closure__closure_get_data_bytes[6] = {((u8)(0x66)), 0x4C, 0x0F, 0x7E, 0xF8, 0xC3};
+const u8 closure__closure_thunk[12] = {((u8)(0x11)), 0x00, 0xFE, 0x5C, 0x30, 0x00, 0xFE, 0x58, 0x00, 0x02, 0x1F, 0xD6};
+const u8 closure__closure_get_data_bytes[8] = {((u8)(0x20)), 0x02, 0x66, 0x9E, 0xC0, 0x03, 0x5F, 0xD6};
 u32 closure__closure_size_1;
 i64 closure__closure_size;
 
@@ -5899,7 +5899,7 @@ void _vinit() {
 	map_empty_data = (VMapData){.metas = NULL, .key_values = (DenseArray){.all_deleted = NULL, .keys = NULL, .values = NULL}};
 	g_panic_state = (PanicState){.top = NULL, .records = NULL};
 	builtin_init();
-	closure__closure_size_1 = ((2 * (u32)(sizeof(void*))) > (u32)(15) ? 2 * (u32)(sizeof(void*)) : ((u32)(15) + (u32)(sizeof(void*))) - 1);
+	closure__closure_size_1 = ((2 * (u32)(sizeof(void*))) > (u32)(12) ? 2 * (u32)(sizeof(void*)) : ((u32)(12) + (u32)(sizeof(void*))) - 1);
 	closure__closure_size = (i64)(closure__closure_size_1 & ~((u32)(sizeof(void*)) - 1));
 }
 
@@ -6685,6 +6685,7 @@ string byteptr__vstring_with_len(u8* bp, i64 len) {
 
 void change_color_by_id(string id, string color) {
 	println(_str_231);
+	unknown__jchange_color_by_id(WASM, *id.str, id.len, *color.str, color.len);
 }
 
 string charptr__vstring(char* cp) {
@@ -6937,7 +6938,7 @@ int main(int argc, char** argv) {
 	g_main_argc = argc;
 	g_main_argv = argv;
 	if (getenv("VEXE") == NULL || getenv("VEXE")[0] == 0) {
-		const char* v3_vexe = "/home/jacko/lizzard/vlang/v";
+		const char* v3_vexe = "/home/jackokring/lizzard/vlang_arm64/v";
 		if (v3_vexe[0] != 0) {
 #ifdef _WIN32
 			_putenv_s("VEXE", v3_vexe);
