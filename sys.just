@@ -26,7 +26,7 @@ cp-m-root name:
     cd node_modules && cp -r {{ name }} ../
 
 # Copy complete npm testing modules
-copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m-root 'mocha')
+copy-test-modules: (cp-m 'chai') (cp-m 'chai-as-promised') (cp-m-root 'mocha') (cp-m 'mathjax')
     @echo "Copied test modules to assets and root"
 
 # Copy js plus map files to vendor
@@ -70,4 +70,4 @@ wasm-build-js *VFLAG:
     echo "In: just sys wasm-build-js"
     echo "UNDER CONSTRUCTION -- CAUSES PROCESS LOOPING ... waiting, waiting ..."
     echo "wasm test.wasm..v"
-    v {{ VFLAG }} -b wasm wasm.v/test.wasm.v -o wasm.v/test.js
+    # v {{ VFLAG }} -b wasm wasm.v/test.wasm.v -o wasm.v/test.js

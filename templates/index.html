@@ -12,6 +12,15 @@
 	<script src='/assets/vendor/less.js'></script>
 	<script src='/assets/vendor/htmx.js'></script>
 	<script src='/assets/vendor/bootstrap.bundle.js'></script>
+  <script src="/assets/mathjax/tex-mml-chtml.js" defer></script>
+    <script>
+      function MathJaxNewContent(el, cb) {
+        MathJax.typesetClear(el)
+        MathJax.typesetPromise(el).then(
+          cb(el)
+        )
+      }
+    </script>
   <script type="module" src='/assets/front-js/lit-code.js'></script>
 	<script>
     // load PWA worker
