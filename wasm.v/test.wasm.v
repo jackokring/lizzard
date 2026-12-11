@@ -1,6 +1,5 @@
 // vtest build: false // requires special compilation flags: `-b wasm -os browser`
-fn jchange_color_by_id(ptr u8, len int, color_ptr u8, color_len int)
-//@[c_extern] C. .....???
+fn WASM.jchange_color_by_id(ptr u8, len int, color_ptr u8, color_len int)
 
 // `main` must be public!
 pub fn main() {
@@ -17,5 +16,5 @@ pub fn click_callback() {
 
 fn change_color_by_id(id string, color string) {
 	println('hi')
-	//jchange_color_by_id(id.str, id.len, color.str, color.len)
+	WASM.jchange_color_by_id(id.str, id.len, color.str, color.len)
 }
