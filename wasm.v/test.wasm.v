@@ -1,4 +1,6 @@
-// vtest build: false // requires special compilation flags: `-b wasm -os browser`
+module main
+
+@[wasm_import_namespace: 'host']
 fn WASM.jchange_color_by_id(ptr u8, len int, color_ptr u8, color_len int)
 
 // `main` must be public!

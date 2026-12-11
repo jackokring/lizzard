@@ -34,6 +34,7 @@ fn main() {
 	mut app := &App{}
 	// add browser less extension
 	app.static_mime_types['.less'] = 'text/css'
+	app.static_mime_types['.wasm'] = 'application/wasm'
 	// loadtime scan of static directory
 	app.handle_static('assets', false)!
 	$if !prod {
