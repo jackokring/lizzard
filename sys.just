@@ -52,26 +52,22 @@ copy-vendor-css: (cp-v-css 'bootstrap/dist/css/bootstrap') (cp-v 'bootstrap/dist
 copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
     @echo "Copied vendor htmx assets"
 
-# Copy wasmoon wasm file after build
-copy-wasmoon:
+# Copy wasm files
+copy-wasm-files:
+    cp wasmoon/dist/glue.wasm ./assets/wasm/wasmoon.wasm
+
+# wasm builds wasmoon and any others
+wasm-build-js *VFLAG:
     #!/usr/bin/env bash
+    # has to be a script form to make pushd and popd work correctly
+    which emcc || sudo {{ APT }} install emscripten || (echo "You've got no WASM" && exit 0)
+    echo "wasmoon build"
     pushd wasmoon
     bun install
-    which emcc || sudo {{ APT }} install emscripten || echo "You've got no WASM"
-    which emcc || exit 0
     bun run build:wasm
     bun run build
     popd
-    cp wasmoon/dist/glue.wasm ./assets/wasmoon/
-
-# wasm build
-wasm-build-js:
-    #!/usr/bin/env bash
-    # UNDER CONSTRUCTION
-    ### v -b wasm -os browser wasm.v/test.wasm.v || true
-    ### v -b js -os browser wasm.v/test.js.v || true
-    ### v -cc emcc -os wasm32_emscripten -cflags '-sSINGLE_FILE=1' wasm.v/test.wasm.v -o wasm.v/test.js || true
-    # first C code
-    v wasm.v/test.wasm.v -o wasm.v/test.c
-    # any mangling?
-    # then emmc emscripten to .wasm
+    echo "In: just sys wasm-build-js"
+    echo "UNDER CONSTRUCTION -- CAUSES PROCESS LOOPING ... waiting, waiting ..."
+    echo "wasm test.wasm..v"
+    v {{ VFLAG }} -b wasm wasm.v/test.wasm.v -o wasm.v/test.js

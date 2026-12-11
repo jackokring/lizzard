@@ -9,7 +9,7 @@ import _ from 'underscore'
 import { marked } from 'marked'
 import { LuaFactory } from '../../wasmoon/dist/index.js'
 // Initialize a new lua environment factory
-const factory = new LuaFactory('../wasmoon/glue.wasm')
+const factory = new LuaFactory('../wasm/wasmoon.wasm')
 // Create a standalone lua environment from the factory
 const lua = await factory.createEngine()
 

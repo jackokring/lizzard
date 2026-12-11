@@ -6566,7 +6566,7 @@ function transformAsserterArgs(values) {
 
 // assets/back-ts/worker.ts
 var VERSION = "1";
-var factory = new LuaFactory("../wasmoon/glue.wasm");
+var factory = new LuaFactory("../wasm/wasmoon.wasm");
 var lua = await factory.createEngine();
 use(chai_as_promised_default);
 var should2 = should();

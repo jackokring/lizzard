@@ -92,17 +92,17 @@ check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v ... && uv build
-build: check vlang uv-pipx && tests-ui assets-copy
+build *VFLAG: check vlang uv-pipx && tests-ui assets-copy
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
     # pure front end module js build
     bun build assets/front-ts/*.ts --outdir assets/front-js --target browser
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
-    # wasm.v build to wasm (DISABLED, UNSTABLE!) -o outfile option
-    {{ JUST }} sys wasm-build-js
+    # build all wasm files including wasmoon lua
+    {{ JUST }} sys wasm-build-js {{ VFLAG }}
     # main server
-    v main.v
+    v {{ VFLAG }} main.v
     # python package
     uv build
 
@@ -193,7 +193,7 @@ assets-copy:
     {{ JUST }} sys copy-test-modules
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
-    {{ JUST }} sys copy-wasmoon
+    {{ JUST }} sys copy-wasm-files
 
 # Upgrade all tooling (not assets)
 upgrade: tooling
