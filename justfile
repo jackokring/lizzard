@@ -11,8 +11,12 @@ set dotenv-load
 # Use an npm binary as an option
 export PATH := "./node_modules/.bin:" + env('PATH')
 # Variables
+## An interesting way of getting a better password prompt
+## works for linux[debian, arch, fedora]
 JUST := just_executable()
-APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
+APT_CMD := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
+APT_SUDO := "sudo " + APT_CMD
+APT := JUST + " sudo "
 DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
 # Colors
@@ -74,6 +78,13 @@ alias get := pull
 ## It's not everything but most of the essentials
 # Place further notes here.
 
+# Sudo a package install
+sudo package:
+    @echo "{{ RED }}{{ BOLD }}Adminstration password needed{{ NORMAL }}"
+    @echo "Functionality maybe limited without the install"
+    @echo "A blank password will skip the install (are you missing anything?)"
+    -{{ APT_SUDO }} {{ package }}
+
 # The just help for the project including a recipe list
 [default]
 help:
@@ -99,7 +110,7 @@ build *vflags: tooling check && tests-ui assets-copy
     # main server
     v {{ vflags }} main.v
     # python package
-    uv build
+    -uv build
 
 # bun run --bun --install=fallback --watch [...]
 run *args:
@@ -123,18 +134,18 @@ gacp message=DATE_TIME:
 [linux]
 [private]
 uv-pipx:
-    @which pipx || (sudo {{ APT }} pipx && pipx ensurepath) || echo "{{ RED }}You've got no pipx for python{{ NORMAL }}"
-    @which uv || (pipx install uv && uv venv) || echo "{{ RED }}You've got no uv for python{{ NORMAL }}"
+    @which pipx || ({{ APT }} pipx && pipx ensurepath) || echo "{{ RED }}You've got no pipx for python{{ NORMAL }}"
+    @which pipx && which uv || (pipx install uv && uv venv) || echo "{{ RED }}You've got no uv for python{{ NORMAL }}"
 
 # uv pip install [...]
 pip *args: uv-pipx
-    uv pip install {{ args }}
+    -uv pip install {{ args }}
 
 # uv run [...]
 uv *args: uv-pipx
-    uv run {{ args }} || true
+    -uv run {{ args }} || true
 
-# Install V language compiler
+# Install V language compiler (only amd64 and aarch64)
 [linux]
 [private]
 vlang:
@@ -142,6 +153,7 @@ vlang:
     arch=$(uname -m)
     rm ~/.local/bin/v
     if  [[ $arch == arm* ]] || [[ $arch == aarch64 ]]; then
+      # origionally to load the tooling onto a Chromebook
       arch="_arm64"
       "./vlang_arm64/v" symlink ~/.local/bin
     else
@@ -171,7 +183,7 @@ vlang:
 [linux]
 [private]
 emscripten:
-    @which emcc || sudo {{ APT }} install emscripten || echo "{{ RED }}You've got no emscripten for wasm{{ NORMAL }}"
+    @which emcc || {{ APT }} emscripten || echo "{{ RED }}You've got no emscripten for wasm{{ NORMAL }}"
 
 # Run main V binary ./main [...]
 main *args: build
@@ -183,7 +195,7 @@ v *args: vlang
 
 # Synchronize packages
 sync: bun v uv-pipx
-    uv sync
+    -uv sync
 
 # Install all tooling
 tooling: uv-pipx emscripten vlang sync && complete
@@ -201,13 +213,13 @@ assets-copy:
 upgrade: tooling
     bun upgrade
     v up
-    uv self update
+    -uv self update
 
 # Update offline assets (not tooling)
 update: tooling
     bun update
     v upgrade
-    uv sync --upgrade
+    -uv sync --upgrade
     {{ JUST }} sys clean-wasm
 
 # Build browser test include mocha-tests.html
@@ -228,7 +240,7 @@ complete:
 # List all modules from all sources
 list: uv-pipx vlang
     bun list
-    uv pip list
+    -uv pip list
     v list
 
 # Git stash and pull
