@@ -16,8 +16,9 @@ APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pa
 DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
 # CLI shortcuts
-alias h := help
-alias g := gacp
+alias doh := unpublish
+alias put := gacp
+alias get := pull
 
 ## Arguments
 # Argument names can follow the recipe name and be "" quoted on the CLI
@@ -91,7 +92,7 @@ help-modules:
 check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
-# bun build ... && v ... && uv build
+# bun build ... && v [...] && uv build
 build *vflags: tooling check && tests-ui assets-copy
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
@@ -100,7 +101,7 @@ build *vflags: tooling check && tests-ui assets-copy
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     # build all wasm files including wasmoon lua
-    {{ JUST }} sys wasm-build {{ vflags }}
+    {{ JUST }} sys build-wasm {{ vflags }}
     # main server
     v {{ vflags }} main.v
     # python package
@@ -115,7 +116,7 @@ bun *args:
     bun install {{ args }}
 
 # Remove git remote files which are in .gitignore
-unpublish:
+unpublish: && gacp
     git ls-files -i -c --exclude-standard -z |xargs -0 --no-run-if-empty git rm --cached --
 
 # Git add commit push with date if no ["message"]
@@ -200,7 +201,7 @@ assets-copy:
     {{ JUST }} sys copy-test-modules
     {{ JUST }} sys copy-vendor-css
     {{ JUST }} sys copy-vendor-htmx
-    {{ JUST }} sys copy-wasm-files
+    {{ JUST }} sys copy-wasm
 
 # Upgrade all tooling (not assets)
 upgrade: tooling

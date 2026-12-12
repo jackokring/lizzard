@@ -6,6 +6,8 @@ JUST := just_executable()
 
 # CLI shortcuts
 alias clean := clean-wasm
+alias build := build-wasm
+alias copy := copy-wasm
 
 # The just help for the sys module including a recipe list
 [default]
@@ -51,19 +53,19 @@ copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx') (cp-m 'mathjax')
     @echo "Copied vendor htmx and mathjax assets"
 
 # Copy wasm files
-copy-wasm-files:
+copy-wasm:
     cp wasmoon/dist/glue.wasm ./assets/wasm/wasmoon.wasm
     cp wasm.v/*.wasm ./assets/wasm/
 
-# Remove build lock on old wasm builds and new build
+# Remove build lock on old wasm builds for new build
 clean-wasm:
     rm wasmoon/dist/glue.wasm || true
     rm wasm.v/*.wasm || true
     @echo "Wasm cleaned for new build"
     @echo "Maybe? just build"
 
-# wasm builds wasmoon and any others
-wasm-build *vflags:
+# Builds wasmoon and any other wasm
+build-wasm *vflags:
     #!/usr/bin/env bash
     # has to be a script form to make pushd and popd work correctly
     echo "Building wasmoon"
