@@ -75,7 +75,7 @@ build-wasm *vflags:
       bun run build:wasm
       bun run build
     else
-      echo "Already built wasmoon or you've got no emcc"
+      echo "{{ YELLOW }}Already built wasmoon or you've got no emcc{{ NORMAL }}"
       echo "Try? just sys clean-wasm"
       echo "Try? just tooling"
     fi
@@ -87,7 +87,7 @@ build-wasm *vflags:
         echo "You've made no edits to wasm.v/$i"
       else
         echo "Building WASM from wasm.v/$i"
-        v {{ vflags }} -b wasm "$i" || echo "FAILED TO BUILD: wasm.v/$w"
+        v {{ vflags }} -b wasm "$i" || echo "{{ RED }}FAILED TO BUILD: wasm.v/$w{{ NORMAL }}"
       fi
     done
     popd

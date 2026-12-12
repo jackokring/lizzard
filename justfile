@@ -15,6 +15,9 @@ JUST := just_executable()
 APT := if `which apt` != '' { 'apt install' } else if `which pacman` != '' { 'pacman -S' } else if `which dnf` != '' { 'dnf install' } else { 'false' }
 DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
 
+# Colors
+# RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE, BOLD, NORMAL
+
 # CLI shortcuts
 alias doh := unpublish
 alias put := gacp
@@ -73,20 +76,11 @@ alias get := pull
 
 # The just help for the project including a recipe list
 [default]
-help: && help-modules
+help:
     @cat just.txt
     @echo "{{ DATE_TIME }}"
     @echo "Command: just ..."
-    @{{ JUST }} -l
-
-# Help for modules
-[private]
-help-modules:
-    #!/usr/bin/env bash
-    for i in *.just; do
-      echo "Command: just ${i%.*} ..."
-      {{ JUST }} -l -f "$i"
-    done
+    @{{ JUST }} -l --list-submodules
 
 # bun check
 check:
@@ -95,11 +89,11 @@ check:
 # bun build ... && v [...] && uv build
 build *vflags: tooling check && tests-ui assets-copy
     # back end and also some webworker no DOM things
-    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
+    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
     # pure front end module js build
-    bun build assets/front-ts/*.ts --outdir assets/front-js --target browser
+    bun build assets/front-ts/*.ts --outdir assets/front-js --target browser {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
     # pure front end tests js build
-    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
+    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
     # build all wasm files including wasmoon lua
     {{ JUST }} sys build-wasm {{ vflags }}
     # main server
@@ -129,8 +123,8 @@ gacp message=DATE_TIME:
 [linux]
 [private]
 uv-pipx:
-    which pipx || (sudo {{ APT }} pipx && pipx ensurepath) || echo "You've got no pipx for python"
-    which uv || (pipx install uv && uv venv) || echo "You've got no uv for python"
+    @which pipx || (sudo {{ APT }} pipx && pipx ensurepath) || echo "{{ RED }}You've got no pipx for python{{ NORMAL }}"
+    @which uv || (pipx install uv && uv venv) || echo "{{ RED }}You've got no uv for python{{ NORMAL }}"
 
 # uv pip install [...]
 pip *args: uv-pipx
@@ -177,7 +171,7 @@ vlang:
 [linux]
 [private]
 emscripten:
-    which emcc || sudo {{ APT }} install emscripten || echo "You've got no emscripten for wasm"
+    @which emcc || sudo {{ APT }} install emscripten || echo "{{ RED }}You've got no emscripten for wasm{{ NORMAL }}"
 
 # Run main V binary ./main [...]
 main *args: build
@@ -193,7 +187,7 @@ sync: bun v uv-pipx
 
 # Install all tooling
 tooling: uv-pipx emscripten vlang sync && complete
-    @echo "No errors? Good."
+    @echo "{{ GREEN }}No errors? Good.{{ NORMAL }}"
 
 # Refresh updatable online live assets
 [private]
