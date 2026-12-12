@@ -78,6 +78,10 @@ alias get := pull
 ## It's not everything but most of the essentials
 # Place further notes here.
 
+# choose using fzf (trainspotting mode -[--])
+choose:
+    {{ JUST }} --choose
+
 # Sudo a package install
 sudo package:
     @echo "{{ RED }}{{ BOLD }}Adminstration password needed{{ NORMAL }}"
