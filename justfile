@@ -18,6 +18,9 @@ APT_CMD := if `which apt` != '' { 'apt install' } else if `which pacman` != '' {
 APT_SUDO := "sudo " + APT_CMD
 APT := JUST + " sudo "
 DATE_TIME := `date +"%A %Y-%m-%d %H:%M:%S"`
+PROD := "--production"
+VPROD := " -prod "
+GLOB := JUST + " glob "
 
 # Colors
 # RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE, BOLD, NORMAL
@@ -89,6 +92,17 @@ sudo package:
     @echo "A blank password will skip the install (are you missing anything?)"
     -{{ APT_SUDO }} {{ package }}
 
+# Make a glob string of what without regex not
+glob not *what:
+    #!/usr/bin/env bash
+    files=()
+    for f in "{{ what }}"; do  # glob what
+      if [[ ! "$f" =~ {{ not }} ]]; then  # regex not
+        files+=("$f")  # add it to the files array
+      fi
+    done
+    printf %s "${files[@]}"  # print
+
 # The just help for the project including a recipe list
 [default]
 help:
@@ -104,11 +118,13 @@ check:
 # bun build ... && v [...] && uv build
 build *vflags: tooling check && tests-ui assets-copy
     # back end and also some webworker no DOM things
-    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
+    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end module js build
-    bun build assets/front-ts/*.ts --outdir assets/front-js --target browser {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
+    bun build {{ GLOB }} global.ts$ "assets/front-ts/*.ts" --outdir assets/front-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
+    # and for any global browser code
+    bun build assets/front-ts/*.global.ts --outdir assets/front-js --target browser --format iife {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end tests js build
-    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser {{ if vflags =~ " -prod " { "--minify" } else { "" } }}
+    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
     # build all wasm files including wasmoon lua
     {{ JUST }} sys build-wasm {{ vflags }}
     # main server
