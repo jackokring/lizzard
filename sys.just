@@ -63,7 +63,7 @@ clean-wasm:
     @echo "Maybe? just build"
 
 # wasm builds wasmoon and any others
-wasm-build-js *vflags:
+wasm-build *vflags:
     #!/usr/bin/env bash
     # has to be a script form to make pushd and popd work correctly
     echo "Building wasmoon"

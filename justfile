@@ -100,7 +100,7 @@ build *vflags: tooling check && tests-ui assets-copy
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     # build all wasm files including wasmoon lua
-    {{ JUST }} sys wasm-build-js {{ vflags }}
+    {{ JUST }} sys wasm-build {{ vflags }}
     # main server
     v {{ vflags }} main.v
     # python package
