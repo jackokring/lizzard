@@ -3,6 +3,10 @@
 A simple stack of `postgres`, `v`, `htmx`, and maybe some auxiliary backend
 languages such as `lua`, `python`, and others for special functions.
 
+The first build may take some time and 8 GB is recommended. This is due to
+the `v` tooling doing a full `WASM` backend self build, and tool downloads and
+installation. The tooling caches the self build, so later builds are faster.
+
 The automation scripting is to be integrated by `just` as a master control
 command, and a `justfile`. That seems about complex enough for reasonable
 compiled server code with static typing (`v` is similar to `go`) and enough

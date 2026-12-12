@@ -55,19 +55,38 @@ copy-vendor-htmx: (cp-v 'htmx.org/dist/htmx')
 # Copy wasm files
 copy-wasm-files:
     cp wasmoon/dist/glue.wasm ./assets/wasm/wasmoon.wasm
+    cp wasm.v/*.wasm ./assets/wasm/
+
+# Remove build lock on old wasmoon build and new build
+clean-wasmoon:
+    rm wasmoon/dist/glue.wasm
+    @echo "Wasmoon cleaned for new build"
+    @echo "Maybe? just build"
+
 
 # wasm builds wasmoon and any others
 wasm-build-js *VFLAG:
     #!/usr/bin/env bash
     # has to be a script form to make pushd and popd work correctly
-    which emcc || sudo {{ APT }} install emscripten || (echo "You've got no WASM" && exit 0)
-    echo "wasmoon build"
+    which emcc || sudo {{ APT }} install emscripten || true
+    echo "Building wasmoon"
     pushd wasmoon
-    bun install
-    bun run build:wasm
-    bun run build
+    if [ ! -f "dist/glue.wasm" ] && $(which emcc); then
+      bun install
+      bun run build:wasm
+      bun run build
+    else
+      echo "Already built wasmoon or you've got no emcc"
+      echo "try? just sys clean-wasmoon"
+    fi
     popd
-    echo "In: just sys wasm-build-js"
-    echo "UNDER CONSTRUCTION -- CAUSES PROCESS LOOPING ... waiting, waiting ..."
-    echo "wasm test.wasm..v"
-    # v {{ VFLAG }} -b wasm wasm.v/test.wasm.v -o wasm.v/test.js
+    pushd wasm.v
+    for i in *.wasm.v; do
+      if [ "$i" -ot "${i.*}" ]; then
+        echo "You've made no edits to wasm.v/$i"
+      else
+        echo "Building WASM wasm.v/$i"
+        v {{ VFLAG }} -b wasm "$i" || echo "FAILED BUILD: wasm.v/$i"
+      fi
+    done
+    popd
