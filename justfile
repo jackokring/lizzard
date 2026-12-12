@@ -92,7 +92,7 @@ check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v ... && uv build
-build *VFLAG: check vlang uv-pipx && tests-ui assets-copy
+build *vflags: tooling check && tests-ui assets-copy
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun
     # pure front end module js build
@@ -100,9 +100,9 @@ build *VFLAG: check vlang uv-pipx && tests-ui assets-copy
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser
     # build all wasm files including wasmoon lua
-    {{ JUST }} sys wasm-build-js {{ VFLAG }}
+    {{ JUST }} sys wasm-build-js {{ vflags }}
     # main server
-    v {{ VFLAG }} main.v
+    v {{ vflags }} main.v
     # python package
     uv build
 
@@ -125,6 +125,7 @@ gacp message=DATE_TIME:
     git push
 
 # Install python management by pipx and uv
+[linux]
 [private]
 uv-pipx:
     which pipx || (sudo {{ APT }} pipx && pipx ensurepath) || echo "You've got no pipx for python"
@@ -171,6 +172,12 @@ vlang:
 
     download `latest` $arch
 
+# Install Emscripten WASM compiler
+[linux]
+[private]
+emscripten:
+    which emcc || sudo {{ APT }} install emscripten || echo "You've got no emscripten for wasm"
+
 # Run main V binary ./main [...]
 main *args: build
     ./main {{ args }}
@@ -184,7 +191,7 @@ sync: bun v uv-pipx
     uv sync
 
 # Install all tooling
-tooling: uv-pipx vlang sync && complete
+tooling: uv-pipx emscripten vlang sync && complete
     @echo "No errors? Good."
 
 # Refresh updatable online live assets
@@ -206,6 +213,7 @@ update: tooling
     bun update
     v upgrade
     uv sync --upgrade
+    {{ JUST }} sys clean-wasm
 
 # Build browser test include mocha-tests.html
 [private]
