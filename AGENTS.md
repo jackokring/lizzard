@@ -2,74 +2,156 @@
 
 ## Project overview
 
-A backend V (vlang) + frontend htmx progressive web app backed by PostgreSQL.
-The server renders HTML and JSON; the client uses htmx for fragment swaps and
-a service worker for offline app-shell caching. `lit` is available for
-components in web pages.
+Lizzard is a backend-first progressive web app: a V (vlang) server built on the
+`veb` module, with a server-rendered HTML frontend that uses `htmx` for fragment
+swaps and `lit` for web components. PostgreSQL is the intended database, but the
+data layer is not wired up yet.
 
-<!-- TODO: one paragraph on what the product/app actually does, and who uses it. -->
+The server compiles HTML from templates in `templates/` and serves everything in
+`assets/` as static files. TypeScript sources for the service worker, browser
+code, and tests are bundled with `bun` into committed `assets/*-js/` directories.
+Small WASM pieces are built from `wasm.v/`, and Lua runs in the browser through
+the vendored `wasmoon` engine. Python (via `uv`) and `just` handle tooling.
+
+<!-- TODO: one paragraph on what the product actually does and who uses it;
+     see the "Plan List" in README.md for the current direction. -->
 
 ## Tech stack
 
-- **Runtime / tooling:** V (vlang.io)
-- **Language:** V (main.v)
-- **HTTP layer:** veb module, static pages in `assets/`, templates in `templates/`
-- **Database:** PostgreSQL via the builtin V ORM driver
-- **ORM / migrations:** V builtin ORM
-- **Frontend:** server-rendered HTML, `htmx` and `lit`
-- **PWA:** `assets/back-ts/worker.ts` (service worker). `assets/manifest.json`
-  and SVG icons in `assets/icons/` are planned.
-- **Client JS:** vendored `assets/htmx.min.js` and `assets/less.js`, loaded by
-  `templates/index.html`
-- **CSS:** `assets/less/main.less`, compiled in the browser
-  by `assets/vendor/less.js` with `bootstrap` version 5 available for UI.
-
-<!-- TODO: add anything else as it lands (auth, queues, hosting, CI...). -->
+- **Runtime / tooling:** V (vlang.io), `just`, `bun`, `uv`/Python 3.13
+- **Language:** V (`main.v`), TypeScript (`assets/*-ts/`), Python (`src/lizzard/`)
+- **HTTP layer:** `veb` module; routes and static handling in `main.v`; HTML
+  templates in `templates/`
+- **Database:** PostgreSQL is planned; the V ORM is not connected yet
+- **Frontend:** server-rendered HTML, `htmx`, Bootstrap 5, `lit` components,
+  MathJax for TeX/MathML
+- **PWA:** service worker source `assets/back-ts/worker.ts`, bundled to
+  `assets/back-js/worker.js`; registered from `templates/index.html`
+- **Client JS:** vendored `assets/vendor/htmx.js`, `assets/vendor/less.js`,
+  `assets/vendor/bootstrap*.js`; browser bundles in `assets/front-js/`
+- **CSS:** `assets/less/main.less`, compiled in the browser by
+  `assets/vendor/less.js`, with Bootstrap 5 available
+- **Lua / WASM:** `wasmoon` (Lua in WASM), WASM sources in `wasm.v/`, output in
+  `assets/wasm/`
+- **TS quality:** `eslint.config.js` (ESLint + Prettier + import sorting)
+- **Tests:** mocha + chai, run in the browser via `templates/index.html`
+- **Python tooling:** `pyproject.toml`, `src/lizzard/__init__.py`, `uv.lock`
 
 ## Commands
 
-All commands are done via `just`. `just` on its own shows all the help and
-commands available relating to tooling and the build processing.
+All commands are done via `just`; `just` on its own lists the recipes and modules.
+The `justfile` also imports the `sys.just` module, invoked as `just sys <recipe>`.
 
-<!-- TODO: add typecheck / lint / test / DB migration commands once scripts exist. -->
+- `just tooling` – install/refresh uv+pipx, emscripten, V, and bun packages
+- `just sync` / `just upgrade` / `just update` – sync or update tooling/deps
+- `just build [vflags]` – bundle back/front/tests TS, build WASM, compile
+  `main.v` (`-prod` is passed through as a V flag for production builds)
+- `just main [args]` – build, then run `./main`
+- `just run` – `bun run --bun --install=fallback --watch`
+- `just check` – `bun check` across the TypeScript source directories
+- `just sys build-wasm`, `just sys clean-wasm` – build/clean WASM artifacts
+- `just sys copy-test-modules`, `just sys copy-vendor-css`,
+  `just sys copy-vendor-htmx`, `just sys copy-wasm` – refresh vendored assets
+- `just gacp`, `just pull`, `just reset`, `just unpublish` – git helpers
+- `just choose`, `just list`, `just v <...>`, `just bun <...>`, `just uv <...>`,
+  `just pip <...>` – interactive/tooling helpers
+
+The first build can take a while (the README recommends ~8 GB) because the V
+toolchain performs a full WASM self-build; later builds are cached.
+
+`just` loads `.env` via `set dotenv-load`. There is currently no `.env` in the
+repo; create one locally when secrets are needed and never commit it.
 
 ## Repository layout
 
-This site list must be kept upto date when it is noticed to not be correct.
+This list must be kept up to date when it is noticed to not be correct.
 
 ```txt
 .
-├── .editorconfig
-├── .env
-├── .gitattributes
-├── .gitignore
-├── AGENTS.md
+├── main.v                # veb server: routes, static handling, startup
+├── templates/            # veb templates (index.html plus mocha partials)
+│   ├── index.html
+│   ├── mocha-head.html
+│   ├── mocha-div.html
+│   ├── mocha-foot.html
+│   └── mocha-tests.html  # generated by `just build`/tests-ui
 ├── assets/
-│   ├── htmx.min.js
-│   ├── icons/
-│   ├── less.js
-│   └── main.less
-├── justfile
-├── main
-├── main.v
-├── pwa/
-│   └── worker.js
-├── templates/
-│   └── index.html
+│   ├── back-ts/          # service worker source -> back-js/
+│   ├── front-ts/         # *.global.ts and lit components -> front-js/
+│   ├── tests-ts/         # mocha browser tests -> tests-js/
+│   ├── back-js/          # committed bun output (web worker)
+│   ├── front-js/         # committed bun output (browser)
+│   ├── tests-js/         # committed bun output (tests)
+│   ├── less/main.less    # compiled in-browser by vendor/less.js
+│   ├── vendor/           # bootstrap, htmx, less (curated copies)
+│   ├── icons/            # favicon.svg
+│   ├── manifest.json     # PWA manifest
+│   ├── wasm/             # wasmoon.wasm, test.wasm
+│   ├── mathjax/          # vendored MathJax
+│   └── chai/ chai-as-promised/   # vendored test libraries
+├── wasm.v/               # V WASM sources
+├── wasmoon/              # vendored Lua-in-WASM engine (committed)
+├── mocha/                # vendored browser test runner (committed)
+├── src/lizzard/          # Python package (`lizzard` entry point)
+├── vlang/                # committed V toolchain, x86_64
+├── vlang_arm64/          # committed V toolchain, aarch64
+├── node_modules/         # committed dependencies
+├── justfile sys.just just.txt
+├── package.json bun.lock
+├── eslint.config.js
+├── pyproject.toml uv.lock .python-version
+├── README.md DEVELOP.md AGENTS.md
 └── v.mod
 ```
 
 `main` is a local build artifact; `main` and `.env` are both gitignored.
 
-<!-- TODO: document any new directories (routes/, lib/, tests/, migrations/, etc.). -->
+## Frontend edit map
+
+`DEVELOP.md` summarises the same mapping; follow it when changing the UI.
+
+| What to edit   | Runs in      | Location                        |
+| -------------- | ------------ | ------------------------------- |
+| HTML/templates | window       | `templates/`                    |
+| CSS            | window       | `assets/less/`                  |
+| global TS      | window       | `assets/front-ts/*.global.ts`   |
+| lit components | window/lit   | `assets/front-ts/`              |
+| mocha tests    | window       | `assets/tests-ts/`              |
+| web worker     | web worker   | `assets/back-ts/`               |
+| WASM           | ?            | `wasm.v/`                       |
+| router/server  | V server     | `main.v`                        |
+| Python tooling | –            | `src/lizzard/`                  |
+
+## Vendored and generated files
+
+Do not hand-edit these; change the source and re-run the relevant command.
+
+- Toolchains and dependencies: `vlang/`, `vlang_arm64/`, `node_modules/`,
+  `wasmoon/`, `mocha/`
+- Curated vendor copies: `assets/vendor/`, `assets/mathjax/`,
+  `assets/chai/`, `assets/chai-as-promised/` (refreshed by `just sys copy-*`)
+- Bundled output: `assets/back-js/`, `assets/front-js/`, `assets/tests-js/`
+  (edit `assets/*-ts/` and run `just build`)
+- `templates/mocha-tests.html` is regenerated by the `tests-ui` recipe
+
+`vlang/AGENTS.md` is a nested guide for the vendored V compiler; it does not
+apply to the Lizzard app, and the vendored trees should be left alone unless a
+task explicitly targets them.
 
 ## Conventions
 
 - Add new routes to the V app in `main.v`; it currently holds both routes and
-  server startup. Keep `/api*` for JSON.
-- Build runtime server HTML/HTMX with `templates/*`.
-- Static files are in `assets/*`.
-- Keep htmx vendored in `assets/htmx.min.js`; no CDN dependency.
+  server startup. Keep `/api*` for JSON/plain-text responses.
+- Build runtime server HTML/HTMX with `templates/*` using veb's template syntax:
+  `@title`, `@message`, `@include '<file>'`, `@if !prod`, etc. `main.v` renders
+  them through the `$veb.html()` macro.
+- Static files are in `assets/*` and are served by `app.handle_static('assets', false)`.
+  Non-production builds also serve `mocha/`.
+- Keep htmx vendored in `assets/vendor/htmx.js`; no CDN dependency.
+- V code uses tabs; see `.editorconfig` for LF, final newline, and trailing
+  whitespace rules.
+- TypeScript must pass ESLint/Prettier (`eslint.config.js`); prefer editing
+  `*-ts` sources over the generated `*-js` bundles.
 - `.env` is gitignored. DO NOT expose this on github.
 - It is never the AI's role to update `.gitignore`.
 
@@ -77,16 +159,21 @@ This site list must be kept upto date when it is noticed to not be correct.
 
 ## Database
 
-- PostgreSQL is accessed through V. Use the builtin ORM.
+- PostgreSQL is the intended store, accessed through V's builtin ORM.
+- Nothing is wired yet: there is no connection helper, schema, or migration
+  tooling in the repo. Add and document these when they land.
 
 <!-- TODO: connection helper location, migration/generate commands, seeding,
      table/column naming, and whether migrations should be committed. -->
 
 ## PWA notes
 
-- `assets/worker.js` is registered from `templates/index.html`.
-- Bump `VERSION` in `assets/worker.js` whenever a cached asset changes so clients
-  pick up the new app shell (caching is still TODO).
+- The service worker source is `assets/back-ts/worker.ts`; it is bundled to
+  `assets/back-js/worker.js` and registered from `templates/index.html`.
+- Bump `VERSION` in `assets/back-ts/worker.ts` whenever a cached asset changes so
+  clients pick up the new app shell (caching is still TODO).
+- `assets/manifest.json` and `assets/icons/favicon.svg` exist and are linked
+  from `templates/index.html`.
 
 <!-- TODO: offline strategy decisions, update prompts, notifications, install flow. -->
 
@@ -94,8 +181,9 @@ This site list must be kept upto date when it is noticed to not be correct.
 
 - Make small, focused changes that match the surrounding style; leave unrelated
   files (especially vendored assets) alone.
-- Never commit secrets or `.env`; don't hand-edit vendored `assets/htmx.min.js`
-  or `assets/less.js`, or other vendored minified JS code.
+- Never commit secrets or `.env`; don't hand-edit vendored or generated files
+  (see "Vendored and generated files" above).
+- Don't edit `main` (build artifact) or refresh `assets/*-js/` by hand.
 - Update this file when a new convention or stack piece becomes permanent.
 
 <!-- TODO: commit/PR conventions, review expectations, and any hard "do not touch" areas. -->
