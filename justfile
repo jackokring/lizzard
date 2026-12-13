@@ -92,7 +92,7 @@ sudo package:
     @echo "A blank password will skip the install (are you missing anything?)"
     -{{ APT_SUDO }} {{ package }}
 
-# Make a glob string of what without regex not
+# Make a glob string of what without regex not $(glob not what)
 glob not what:
     #!/usr/bin/env bash
     files=()
@@ -120,7 +120,7 @@ build *vflags: tooling check && tests-ui assets-copy
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end module js build
-    bun build {{ GLOB }} global.ts$ "assets/front-ts/*.ts" --outdir assets/front-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
+    bun build $({{ GLOB }} global.ts$ "assets/front-ts/*.ts") --outdir assets/front-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
     # and for any global browser code
     bun build assets/front-ts/*.global.ts --outdir assets/front-js --target browser --format iife {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end tests js build
