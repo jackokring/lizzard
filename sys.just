@@ -82,12 +82,11 @@ build-wasm *vflags:
     popd
     pushd wasm.v
     for i in *.wasm.v; do
-      w="${i.*}"
-      if [ -f "$w" ] && [ "$i" -ot "$w" ]; then
+      if [ -f "$w" ] && [ "$i" -ot "${i.*}" ]; then
         echo "You've made no edits to wasm.v/$i"
       else
         echo "Building WASM from wasm.v/$i"
-        v {{ vflags }} -b wasm "$i" || echo "{{ RED }}FAILED TO BUILD: wasm.v/$w{{ NORMAL }}"
+        v {{ vflags }} -b wasm "$i" || echo "{{ RED }}FAILED TO BUILD: wasm.v/$i{{ NORMAL }}"
       fi
     done
     popd
