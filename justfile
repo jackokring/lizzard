@@ -92,7 +92,7 @@ sudo package:
     @echo "A blank password will skip the install (are you missing anything?)"
     -{{ APT_SUDO }} {{ package }}
 
-# Make a glob string of what without regex not $(glob not what...)
+# Make a glob string of what without regex not $(just glob not what...)
 glob not *what:
     #!/usr/bin/env bash
     files=()
