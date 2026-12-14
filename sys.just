@@ -82,7 +82,9 @@ build-wasm *vflags:
     popd
     pushd wasm.v
     for i in *.wasm.v; do
-      if [ -f "$i" ] && [ "$i" -ot "${i.*}" ]; then
+      # % short suffix removal %% for long est suffix removal
+      # # short prefix removal ## for long est prefix removal
+      if [ -f "${i%.*}" ] && [ "$i" -ot "${i%.*}" ]; then
         echo "You've made no edits to wasm.v/$i"
       else
         echo "Building WASM from wasm.v/$i"
