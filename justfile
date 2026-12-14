@@ -96,7 +96,7 @@ sudo package:
 glob not *what:
     #!/usr/bin/env bash
     files=()
-    for f in "{{ what }}"; do  # glob what
+    for f in {{ what }}; do  # glob what
       if [[ ! "$f" =~ {{ not }} ]]; then  # regex not
         files+=("$f")  # add it to the files array
       fi
@@ -116,7 +116,11 @@ check:
     bun check assets/back-ts/ assets/front-ts assets/tests-ts
 
 # bun build ... && v [...] && uv build
-build *vflags: tooling check && tests-ui assets-copy
+build *vflags: tooling && tests-ui assets-copy
+    # build all wasm files including wasmoon lua
+    {{ JUST }} sys build-wasm {{ vflags }}
+    # syntax check
+    {{ JUST }} check
     # back end and also some webworker no DOM things
     bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end module js build
@@ -125,8 +129,6 @@ build *vflags: tooling check && tests-ui assets-copy
     bun build assets/front-ts/*.global.ts --outdir assets/front-js --target browser --format iife {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end tests js build
     bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
-    # build all wasm files including wasmoon lua
-    {{ JUST }} sys build-wasm {{ vflags }}
     # main server
     v {{ vflags }} main.v
     # python package
@@ -239,8 +241,8 @@ upgrade: tooling
 update: tooling
     bun update
     v upgrade
-    -uv sync --upgrade
     {{ JUST }} sys clean-wasm
+    -uv sync --upgrade
 
 # Build browser test include mocha-tests.html
 [private]
@@ -255,13 +257,13 @@ tests-ui:
 [private]
 complete:
     mkdir -p ~/.local/share/bash-completion/completions
-    {{ just_executable() }} --completions bash > ~/.local/share/bash-completion/completions/just
+    {{ JUST }} --completions bash > ~/.local/share/bash-completion/completions/just
 
 # List all modules from all sources
 list: uv-pipx vlang
     bun list
-    -uv pip list
     v list
+    -uv pip list
 
 # Git stash and pull
 reset: && complete

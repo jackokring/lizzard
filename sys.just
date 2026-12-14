@@ -86,7 +86,7 @@ build-wasm *vflags:
         echo "You've made no edits to wasm.v/$i"
       else
         echo "Building WASM from wasm.v/$i"
-        v {{ vflags }} -b wasm "$i" || echo "{{ RED }}FAILED TO BUILD: wasm.v/$i{{ NORMAL }}"
+        v {{ vflags }} -b wasm "$i"
       fi
     done
     popd
