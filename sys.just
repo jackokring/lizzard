@@ -59,15 +59,15 @@ copy-wasm:
 
 # Remove build lock on old wasm builds for new build
 clean-wasm:
-    rm wasmoon/dist/glue.wasm || true
-    rm wasm.v/*.wasm || true
+    -rm wasmoon/dist/glue.wasm
+    -rm wasm.v/*.wasm
     @echo "Wasm cleaned for new build"
     @echo "Maybe? just build"
 
 # Fix dates to prevent long build issue in testing
 older-wasm:
-    touch wasmoon/dist/glue.wasm || true
-    touch wasm.v/*.wasm || true
+    -touch wasmoon/dist/glue.wasm
+    -touch wasm.v/*.wasm
     @echo "Wasm build date hacked to be recent"
     @echo "Maybe? just sys clean-wasm"
 

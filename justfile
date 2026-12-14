@@ -165,7 +165,7 @@ pip *args: uv-pipx
 
 # uv run [...]
 uv *args: uv-pipx
-    -uv run {{ args }} || true
+    -uv run {{ args }}
 
 # Install V language compiler (only amd64 and aarch64)
 [linux]
@@ -221,7 +221,7 @@ sync: bun v uv-pipx
 
 # Install all tooling
 tooling: uv-pipx emscripten vlang sync && complete
-    @echo "{{ GREEN }}No errors? Good.{{ NORMAL }}"
+    @echo "{{ GREEN }}No tooling errors? Good.{{ NORMAL }}"
 
 # Refresh updatable online live assets
 [private]
@@ -273,5 +273,5 @@ reset: && complete
 
 # Git stash pull and pop if possible
 pull: reset && complete
-    git stash pop || true
+    -git stash pop
     git stash list
