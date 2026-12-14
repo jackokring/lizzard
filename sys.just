@@ -82,7 +82,7 @@ build-wasm *vflags:
     popd
     pushd wasm.v
     for i in *.wasm.v; do
-      if [ -f "$w" ] && [ "$i" -ot "${i.*}" ]; then
+      if [ -f "$i" ] && [ "$i" -ot "${i.*}" ]; then
         echo "You've made no edits to wasm.v/$i"
       else
         echo "Building WASM from wasm.v/$i"
