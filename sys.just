@@ -64,6 +64,13 @@ clean-wasm:
     @echo "Wasm cleaned for new build"
     @echo "Maybe? just build"
 
+# Fix dates to prevent long build issue in testing
+older-wasm:
+    touch wasmoon/dist/glue.wasm || true
+    touch wasm.v/*.wasm || true
+    @echo "Wasm build date hacked to be recent"
+    @echo "Maybe? just sys clean-wasm"
+
 # Builds wasmoon and any other wasm
 build-wasm *vflags:
     #!/usr/bin/env bash
