@@ -122,11 +122,11 @@ build *vflags: tooling && tests-ui assets-copy
     # syntax check
     {{ JUST }} check
     # back end and also some webworker no DOM things
-    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun {{ if vflags =~ VPROD { PROD } else { "" } }}
+    bun build assets/back-ts/*.ts --outdir assets/back-js --target bun --sourcemap=linked {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end browser module js build (with some custom "module" ignore)
     bun run assets/build-ts/minus-node.ts assets/front-ts/*.ts {{ if vflags =~ VPROD { PROD } else { "" } }}
     # pure front end tests js build
-    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser {{ if vflags =~ VPROD { PROD } else { "" } }}
+    bun build assets/tests-ts/*.ts --outdir assets/tests-js --target browser --sourcemap=linked {{ if vflags =~ VPROD { PROD } else { "" } }}
     # main server
     v {{ vflags }} main.v
     # python package

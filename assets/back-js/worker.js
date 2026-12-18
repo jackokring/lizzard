@@ -6577,3 +6577,6 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
+
+//# debugId=3FE59067B58DEA6164756E2164756E21
+//# sourceMappingURL=worker.js.map
